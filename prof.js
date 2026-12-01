@@ -314,7 +314,7 @@ async function qrDemarrage(c,sId,cjForce,svgSeul){const L=P.classesL[c],k=await 
   const sj=(SBY[sid]||{}).n||'';
   /* v3.7 : boutons pour choisir la séance que le QR ouvre */
   const choix=`<span class="row wrap" style="justify-content:center;gap:6px;margin:6px 0">${sessOf(L.cy||'S').map(x=>`<button type="button" class="btn sm${x.id===sid?' pri':''}" data-act="qrseance" data-v="${esc(c)}|${x.id}">${esc(x.id.toUpperCase())}</button>`).join('')}</span>`;
-  const prep=`<span class="row" style="justify-content:center;margin:6px 0"><button type="button" class="btn sm" data-act="qrprep" data-v="${esc(c)}">🗓 QR pour un autre jour · imprimer</button></span>`;
+  const prep=`<span class="row" style="justify-content:center;margin:6px 0"><button type="button" class="btn sm" data-act="qrprep" data-v="${esc(c)}">▦ QR du jour en grand · 🖨 imprimer</button></span>`;
   qrPlein('Classe '+esc(c)+' · demi-fond '+CYC[L.cy||'S'].label,choix+prep+(sj?'Ce QR ouvre la séance <b>'+esc(sj)+'</b> pendant 2 h. ':'')+'Appli élève : « Scanner le QR de la classe » (accueil, Groupe, ou bandeau 🔒 de la séance)',[txt])}
 /* rappel d'archivage : des séances reçues pendant une année scolaire précédente (l'année scolaire commence le 15 août) */
 const anneeSco=ms=>{const d=new Date(ms);return d.getFullYear()-((d.getMonth()<7||(d.getMonth()===7&&d.getDate()<15))?1:0)};
