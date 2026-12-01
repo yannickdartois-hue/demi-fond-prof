@@ -93,7 +93,7 @@ let PCH={tag:null,n:0,parts:{}};
 async function lireTexteQR(t){t=String(t||'').trim();
   if(t.startsWith('DFEP|')||t.startsWith('DFP|')){const m=/^(DFEP|DFP)\|(\w+)\|(\d+)\/(\d+)\|([\s\S]*)$/.exec(t);if(!m)throw new Error('Morceau de QR illisible.');
     if(PCH.tag!==m[2])PCH={tag:m[2],n:+m[4],parts:{}};PCH.parts[+m[3]]=m[5];const got=Object.keys(PCH.parts).length;
-    if(got<PCH.n)return '… '+got+' / '+PCH.n+' morceaux';let s='';for(let i=1;i<=PCH.n;i++)s+=PCH.parts[i];PCH={tag:null,n:0,parts:{}};t=s}
+    if(got<PCH.n){const L=[];for(let i=1;i<=PCH.n;i++)L.push('partie '+i+'/'+PCH.n+(PCH.parts[i]!=null?' ✓':' : en attente'));return '… '+L.join(' · ')+'. Garde le QR devant la caméra.'}let s='';for(let i=1;i<=PCH.n;i++)s+=PCH.parts[i];PCH={tag:null,n:0,parts:{}};t=s}
   if(/^DF[23]/.test(t))return importerAncien(/Ã|Â/.test(t)?decodeURIComponent(escape(t)):t);
   const q=await DFQR.decoder(t);if(q.t==='K')return deblocage(q);if(q.t==='Q')return codeOublie(q);
   return importerQR(q);
