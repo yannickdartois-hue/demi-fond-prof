@@ -17,6 +17,11 @@ function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('on');
 function modal(html){$('#modal-body').innerHTML=icons(html);$('#modal').classList.add('on')}
 function closeModal(){$('#modal').classList.remove('on');if(RQ.h){clearInterval(RQ.h);RQ.h=null}}
 let AC=null;
+/* v3.23 : son débloqué au toucher (iPad/iPhone refusent le son déclenché sans geste), signal fort quand un QR en plusieurs parties est complet */
+function sonPret(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();const b=AC.createBuffer(1,1,22050),s=AC.createBufferSource();s.buffer=b;s.connect(AC.destination);s.start(0)}catch(e){}}
+function ton(f,t0,d,v,type){const o=AC.createOscillator(),g=AC.createGain();o.type=type||'square';o.frequency.value=f;g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(v,t0+0.01);g.gain.setValueAtTime(v,t0+d-0.03);g.gain.exponentialRampToValueAtTime(0.0001,t0+d);o.connect(g);g.connect(AC.destination);o.start(t0);o.stop(t0+d+0.02)}
+function signalComplet(){try{sonPret();const t=AC.currentTime+0.02;[[880,0],[1175,0.17],[1568,0.34],[1568,0.62]].forEach(([f,dt],i)=>ton(f,t+dt,i===3?0.45:0.15,0.8));navigator.vibrate&&navigator.vibrate([200,80,200,80,400])}catch(e){}}
+function signalPartie(){try{sonPret();ton(660,AC.currentTime+0.02,0.09,0.35,'sine')}catch(e){}}
 function beep(f,ms){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f||880;g.gain.value=.25;o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+(ms||150)/1000)}catch(e){}}
 /* les écrans du carnet (vues.js) attendent ces objets : ils servent ici aux courbes de la fiche élève */
 const DB={binomes:[],opts:{}};let V={};
@@ -89,11 +94,11 @@ function importerAncien(raw){
   if(raw.startsWith('DF2R'))throw new Error('Ancien QR de restauration : rien à importer ici.');
   const o=JSON.parse(raw.slice(3));o.r.forEach(r=>run(o,r,o.s,r.d));return 'ancien carnet · '+SBY[o.s].n+' · '+o.r.map(r=>r.p).join(', ');
 }
-let PCH={tag:null,n:0,parts:{}};
+let PCH={tag:null,n:0,parts:{}},PCH_FINI=false;
 async function lireTexteQR(t){t=String(t||'').trim();
   if(t.startsWith('DFEP|')||t.startsWith('DFP|')){const m=/^(DFEP|DFP)\|(\w+)\|(\d+)\/(\d+)\|([\s\S]*)$/.exec(t);if(!m)throw new Error('Morceau de QR illisible.');
     if(PCH.tag!==m[2])PCH={tag:m[2],n:+m[4],parts:{}};PCH.parts[+m[3]]=m[5];const got=Object.keys(PCH.parts).length;
-    if(got<PCH.n){const L=[];for(let i=1;i<=PCH.n;i++)L.push('partie '+i+'/'+PCH.n+(PCH.parts[i]!=null?' ✓':' : en attente'));return '… '+L.join(' · ')+'. Garde le QR devant la caméra.'}let s='';for(let i=1;i<=PCH.n;i++)s+=PCH.parts[i];PCH={tag:null,n:0,parts:{}};t=s}
+    if(got<PCH.n){signalPartie();const L=[];for(let i=1;i<=PCH.n;i++)L.push('partie '+i+'/'+PCH.n+(PCH.parts[i]!=null?' ✓':' : en attente'));return '… '+L.join(' · ')+'. Garde le QR devant la caméra.'}let s='';for(let i=1;i<=PCH.n;i++)s+=PCH.parts[i];PCH={tag:null,n:0,parts:{}};t=s;PCH_FINI=true}
   if(/^DF[23]/.test(t))return importerAncien(/Ã|Â/.test(t)?decodeURIComponent(escape(t)):t);
   const q=await DFQR.decoder(t);if(q.t==='K')return deblocage(q);if(q.t==='Q')return codeOublie(q);
   return importerQR(q);
@@ -876,7 +881,7 @@ document.addEventListener('click',async ev=>{
     case 'figer':{if(!confirm('Figer l’AFL1 de chaque élève tel qu’il est aujourd’hui ? Il ne bougera plus si un barème change.'))return;const ts=new Date().toLocaleDateString('fr-FR');let n=0;
       eleves().forEach(x=>{const e=P.eleves[x];if(!e)return;const a=afl1Sec(runOf(e),e);if(a){e.fige={a1:a,ts};n++}});sauver();toast(n+' AFL1 figé'+(n>1?'s':''));break}
     case 'defiger':{if(!confirm('Défiger : l’AFL1 sera recalculé avec les barèmes actuels. Continuer ?'))return;eleves().forEach(x=>{const e=P.eleves[x];if(e)delete e.fige});sauver();break}
-    case 'scanner':{let n0=0;SCX=null;DFQR.scanner(async t=>{const r=await lireTexteQR(t);if(!String(r).startsWith('…')){n0++;sauver();beep()}return String(r).startsWith('…')?r:'✓ '+r},
+    case 'scanner':{let n0=0;SCX=null;sonPret();DFQR.scanner(async t=>{PCH_FINI=false;const r=await lireTexteQR(t);if(!String(r).startsWith('…')){n0++;sauver();if(PCH_FINI)signalComplet();else beep(1046,220)}return String(r).startsWith('…')?r:(PCH_FINI?'✓ Toutes les parties lues · ':'✓ ')+r},
       {continu:true,titre:'QR codes des élèves',aide:'Montre les QR un par un devant la caméra.',reste:resteScan,onClose:()=>{if(n0)journal(n0+' QR code'+(n0>1?'s':'')+' scanné'+(n0>1?'s':''));classeParDefaut();sauver();rendre();if(n0)proposerSauvegarde()}});return}
     case 'secours':return telechargerSecours(v);
     case 'migrer':return migrerProf();
