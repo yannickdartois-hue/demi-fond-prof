@@ -647,7 +647,7 @@ function vSeance(){if(!P.classe)return pasDeClasse('Séance');const cy=clsCy(P.c
     (plus?` · le coach a coché au moins un critère : <b>${cour.filter(r=>((r.d.bl||{}).cr||[]).some(Boolean)).length}</b> / ${cour.length}`:'')+`</p>`;
   const nCol=7+(plus?5+(PT?1:0):0);
   return `<section class="card"><h2>${s.n} · ${esc(s.t)}</h2>${stripSeances(cy,sid)}${syn}
-  <div class="row wrap"><button class="btn sm ghost" data-seplus="1">${plus?'Moins de colonnes':'Plus de colonnes'}</button></div>
+  <div class="row wrap"><button class="btn sm ghost" data-seplus="1">${plus?'Moins de colonnes':'Plus de colonnes'}</button><a class="btn sm ghost" href="fiche-echauffement-demi-fond.pdf" target="_blank" rel="noopener" style="text-decoration:none">📄 Fiche échauffement (PDF)</a></div>
   <div class="tw"><table class="tt pt"><tr><th>Élève</th><th>Projets tenus</th><th>Échauffement</th><th>Pouls</th><th>Passés</th><th>Bilan</th>${plus?`<th>Écart</th><th>Coach a vu</th><th>Effort · charge</th><th>Rôle</th><th>Prochaine fois</th>${PT?`<th>Contrôle prof<br><small>${PT[0]==='c500'?'temps 500 m':'distance (m)'}</small></th>`:''}`:''}<th>★ AFL2 · AFL3</th></tr>${rows.map(({k,e,d})=>{const sr=starOf(k,sid);
     const mar=e&&isM(runOf(e));
     const n0=`<th class="l"><button class="lnk" data-act="fiche" data-k="${esc(k)}">${e?nm(e):esc(nomAff(k))}</button>${mar?'<br><small>🚶 marche</small>':''}`;
