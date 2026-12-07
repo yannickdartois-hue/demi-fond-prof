@@ -7,7 +7,7 @@
 const AVT=(n,b,c)=>window.EPSAvatar?EPSAvatar(n,b,c):'';
 
 'use strict';
-const APP_VERSION='v3.10 · 26/11/2026';
+const APP_VERSION='v3.27 · 07/12/2026';
 const CLEP='dfp-v1';
 const $=s=>document.querySelector(s);
 const nk=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
@@ -216,7 +216,7 @@ function bandeauSauvegarde(){
 /* épreuve officielle chronométrée par le prof : l'outil CCF (chrono, temps glissés sur l'élève, barèmes BO 2021) */
 const LIEN_CCF='https://yannickdartois-hue.github.io/CCF-Demi-Fond-PROF/';
 const carteCCF=t=>`<section class="card thin ccf"><p class="small"><b>${t}</b> Pour l’épreuve chronométrée par toi (départ commun, temps glissé sur chaque élève, barèmes officiels), utilise l’outil CCF.</p><a class="btn sm pri" href="${LIEN_CCF}" target="_blank" rel="noopener">Ouvrir CCF demi-fond — prof</a></section>`;
-const ONGLETS=[['Avant'],['classes','Classes'],['Pendant'],['chrono','Chrono'],['appel','Appel'],['import','Recevoir'],['Après'],['seance','Séance'],['eleves','Élèves'],['note','Note'],['pilotage','Pilotage'],['export','Exporter']];
+const ONGLETS=[['Avant'],['classes','Classes'],['Pendant'],['chrono','Chrono'],['appel','Appel'],['epreuve','Épreuve'],['import','Recevoir'],['Après'],['seance','Séance'],['eleves','Élèves'],['note','Note'],['pilotage','Pilotage'],['export','Exporter']];
 function rendre(){
   const C=classes();if(P.classe&&!C.includes(P.classe))classeParDefaut();
   document.body.dataset.cy=P.classe?clsCy(P.classe):'S';
@@ -224,7 +224,7 @@ function rendre(){
   $('#onglets').innerHTML=ONGLETS.map(o=>o.length<2?`<span class="og">${o[0]}</span>`:`<button data-act="vue" data-v="${o[0]}" class="${P.vue===o[0]||(P.vue==='fiche'&&o[0]==='eleves')?'ici':''}">${o[1]}</button>`).join('');
   /* le chrono continue quand on change d'onglet : bandeau en haut de l'écran */
   const chb=P.vue!=='chrono'&&CH.run&&CH.run.ph!=='done'?`<div class="chband ${CH.run.ph}"><button class="lnk" data-act="vue" data-v="chrono">⏱ ${CH.run.ph==='run'?'Course':CH.run.ph==='rest'?'Récupération':'Prêts…'} <b id="cht">${fT(Math.max(0,Math.ceil(CH.run.left)))}</b> · ${CH.n>1?(CH.run.ph==='pre'?CH.n+' rép.':CH.run.ph==='run'?CH.run.i+' / '+CH.n:'encore '+chReste(CH.run)):''}</button><button class="btn sm" data-act="chpause">${CH.run.paused?'▶ Reprendre':'Ⅱ Pause'}</button><button class="btn sm ghost" data-act="chstop">■ Stop</button></div>`:'';
-  const Vs={classes:vClasses,import:vImport,appel:vAppel,seance:vSeance,eleves:vEleves,fiche:vFiche,note:vNote,pilotage:vPilotage,chrono:()=>carteCCF('Épreuve du CCF.')+chronoView(),export:vExport};
+  const Vs={classes:vClasses,import:vImport,appel:vAppel,seance:vSeance,eleves:vEleves,fiche:vFiche,note:vNote,epreuve:vEpreuve,pilotage:vPilotage,chrono:()=>carteCCF('Épreuve du CCF.')+chronoView(),export:vExport};
   $('#main').innerHTML=icons(chb+(DEMO?bandeauDemo():'')+bandeauSauvegarde()+(Vs[P.vue]||vClasses)());
   if(chb){const h=document.querySelector('header'),b=document.querySelector('.chband');if(h&&b)b.style.top=(h.getBoundingClientRect().height+6)+'px'}
   cartesTel();
@@ -676,7 +676,7 @@ function vEleves(){if(!P.classe)return pasDeClasse('Élèves');const cy=clsCy(P.
   <div class="row wrap noprint"><button class="btn sm" type="button" data-elplus="1" aria-pressed="${plus}">${plus?'Moins de colonnes':'Plus de colonnes : écart, coach, blanche, AFL1'}</button></div>
   <div class="tw"><table class="tt pt${plus?'':' compact'}"><tr><th>Élève</th><th>VMA</th>${L.map(s=>`<th>${s.n}</th>`).join('')}<th>Projets tenus</th>${plus?'<th>Écart<br><small>début → fin</small></th><th>Comme coach</th><th>Blanche</th><th>AFL1</th>':''}</tr>
   ${eleves().map(k=>{const e=P.eleves[k];if(!e)return `<tr class="no"><th class="l">${esc(nomAff(k))}</th><td colspan="${L.length+(plus?6:2)}">rien reçu</td></tr>`;const run=runOf(e);const [TT,N]=totaux(e);const dg=degreeOf(TT,N);
-    const b6=aflOf(run,e.seances[ev[0]],cy),e8=aflOf(run,e.seances[ev[1]],cy);
+    const b6=aflOf(run,cy==='T'?e.seances[ev[0]]:dEp(e,ev[0]),cy),e8=aflOf(run,cy==='T'?e.seances[ev[1]]:dEp(e,ev[1]),cy);
     return `<tr><th class="l"><button class="lnk" data-act="fiche" data-k="${esc(k)}">${nm(e)}</button></th><td>${fV(vmaDe(e))}</td>${L.map(s=>{const d=e.seances[s.id];const st=statut(k,s.id).c;if(!d)return `<td class="no">${st==='abj'||st==='absent'?'abs':st==='oubli'?'oubli':'·'}</td>`;const [t,n]=tenR(run,s.id);const sr=starOf(k,s.id);
       if(d.st)return `<td class="abs"><button class="cell" data-act="det" data-k="${esc(k)}" data-v="${s.id}">${d.st==='abs'?'abs':'disp'}</button></td>`;
       return `<td class="yes ${n?heat(t/n):''}"><button class="cell" data-act="det" data-k="${esc(k)}" data-v="${s.id}">${n?sig(t/n)+t+'/'+n:'✓'}${d.ad?(plus?'<i>adapté</i>':'<i title="pratique adaptée">ad.</i>'):''}${d.cx?(plus?'<i>coach ↺</i>':'<i title="coach remplacé">↺</i>'):''}${d.vj?(plus?'<i>VMA ✎</i>':'<i title="VMA modifiée">✎</i>'):''}${sr.a2?'<i>★2</i>':''}${sr.a3?'<i>★3</i>':''}</button></td>`}).join('')}
@@ -811,9 +811,10 @@ function sugAFL3(k,e,cy){const c=coachDe(k);const st=Object.values(P.stars[k]||{
    ou à S6 en rattrapage si S8 manque. Une note « figée » ne bouge plus si un barème change.
    Note /20 = (AFL1 /12 + AFL2 /4 + AFL3 /4) × 0,8 + participation /4. */
 function afl1Sec(run,e){if(isM(run)){const f=aflM(run,e.seances.s8,'S'),b=aflM(run,e.seances.s6,'S');return f||b?Object.assign({},f||b,{rattrapage:!f}):null}
-  const b=afl1(run,e.seances.s6),f=afl1(run,e.seances.s8);if(!b&&!f)return null;const ref=f||b;
+  /* v3.27 : la mesure du prof (onglet Épreuve) remplace celle du carnet, course par course */
+  const b=afl1(run,dEp(e,'s6')),f=afl1(run,dEp(e,'s8'));if(!b&&!f)return null;const ref=f||b;
   const n3=Math.max(b?b.n3:0,f?f.n3:0),n1=Math.max(b?b.n1:0,f?f.n1:0);
-  return Object.assign({},ref,{n3,n1,tot:n3+n1+ref.z+ref.rg,rattrapage:!f})}
+  return Object.assign({},ref,{n3,n1,tot:n3+n1+ref.z+ref.rg,rattrapage:!f,prof:epProf(e,'s8')||epProf(e,'s6')})}
 const a1Sec=(run,e)=>e.fige&&e.fige.a1?Object.assign({},e.fige.a1,{figeLe:e.fige.ts}):afl1Sec(run,e);
 /* participation /4 : 4 − 1 par absence non justifiée − 0,5 par retard, oubli de tenue ou oubli d'envoi (appel) */
 const PART_PEN={absent:1,retard:0.5,tenue:0.5,oubli:0.5};   /* v3.13 : retard, tenue et oubli d'envoi sont des précisions cumulables (0,5 chacune) */
@@ -830,10 +831,10 @@ function vNote(){if(!P.classe)return pasDeClasse('Note');const cy=clsCy(P.classe
   <div class="row wrap noprint"><button class="btn sm" type="button" data-notedet="1" aria-pressed="${NOTE_DET}">${NOTE_DET?'Masquer le détail des calculs':'Afficher le détail des calculs'}</button><button class="btn sm" type="button" data-act="sugall" title="Ne remplit que les cases vides : tes notes déjà saisies ne sont pas touchées">Reprendre toutes les suggestions (cases vides)</button>${T?'':(eleves().some(k=>P.eleves[k]&&P.eleves[k].fige)?'<button class="btn sm" type="button" data-act="defiger">Défiger l’AFL1 (recalculer)</button>':'<button class="btn sm" type="button" data-act="figer">Figer l’AFL1 du jour</button>')}</div>
   <details class="small muted noprint"><summary>Comment sont calculées la note et les suggestions</summary><p><b>🚶 Parcours marche</b> (élève asthmatique ou avis médical, choisi dans son carnet) : AFL1 /12 = performance /8 (moyenne de la note ${T?'des 2 × 1000 m, temps total':'du 1000 m'} et de la distance en 3’, barème « marche fractionnée adaptée ») + projet de distance sur 3’ /4. AFL1 /12 calculé depuis l’épreuve (${T?'T9 : 500 m, 500 m puis 1’30':'S6 et S8 : meilleure performance sur le 3’ et sur le 1’30 ; zone et régularité de S8, ou de S6 en rattrapage si S8 manque'}) et les barèmes. <b>Suggestions</b> (c’est toi qui décides : « ← » reprend la suggestion) — AFL2 : 2 points sur les projets tenus, le reste sur la préparation (échauffement complet aux épreuves, projets ambitieux, régulation écrite). AFL3 : fiabilité du coach mesurée par tes contrôles (onglet Séance), justesse de ses pronostics, et un peu l’avis du coureur. ★ : +0,5 à partir de deux.${T?' En Terminale, AFL2 + AFL3 = 8 points répartis selon le choix de l’élève (6/2, 4/4 ou 2/6).':' <b>Note /20</b> = (AFL1 + AFL2 + AFL3) × 0,8 + participation /4. Participation : 4 − 1 par absence non justifiée − 0,5 par retard, oubli de tenue ou oubli d’envoi (onglet Appel ; une absence cochée par le groupe compte comme non justifiée tant que tu ne la passes pas en « Absent justifié »). <b>Figer</b> enregistre l’AFL1 du jour : il ne bougera plus si un barème change.'}</p></details>
   <div class="tw"><table class="tt pt"><tr><th>Élève</th><th>Blanche ${ev[0].toUpperCase()}</th><th>AFL1 /12</th>${T?'<th>Répart.</th>':''}<th>AFL2</th><th>AFL3</th>${T?'':'<th>Part. /4</th>'}<th>/20</th></tr>
-  ${eleves().map(k=>{const e=P.eleves[k];if(!e)return `<tr class="no"><th class="l">${esc(nomAff(k))}</th><td colspan="6">rien reçu</td></tr>`;const run=runOf(e);const b6=aflOf(run,e.seances[ev[0]],cy),e8=T?aflOf(run,e.seances[ev[1]],cy):a1Sec(run,e);
+  ${eleves().map(k=>{const e=P.eleves[k];if(!e)return `<tr class="no"><th class="l">${esc(nomAff(k))}</th><td colspan="6">rien reçu</td></tr>`;const run=runOf(e);const b6=aflOf(run,T?e.seances[ev[0]]:dEp(e,ev[0]),cy),e8=T?aflOf(run,e.seances[ev[1]],cy):a1Sec(run,e);
     const mx=AFLMAX(cy,e);const s2=sugAFL2(e,cy),s3=sugAFL3(k,e,cy);const sp=T?null:sugPart(k);const tot=noteTot(e,cy,e8);
     const cel=(f,v,sg,m)=>`<td class="l"><input class="in w" data-af="${esc(k)}|${f}" inputmode="decimal" value="${esc(v||'')}" placeholder="/${m}">${sg?`<button class="lnk small" data-act="sug" data-k="${esc(k)}" data-v="${f}|${sg.v}" title="Reprendre la suggestion : ${esc(String(sg.d).replace(/<[^>]+>/g,''))}">← ${fc(sg.v)}</button>${NOTE_DET?`<br><small class="muted">${sg.d}</small>`:''}`:''}</td>`;
-    return `<tr><th class="l"><button class="lnk" data-act="fiche" data-k="${esc(k)}">${nm(e)}</button>${e.sexe?'':'<br><small class="warn">sexe ?</small>'}</th><td>${fc(b6&&b6.tot)}</td><td><b>${fc(e8&&e8.tot)}</b>${e8&&e8.rattrapage?'<br><small class="warn">S6 (rattrapage)</small>':''}${e8&&e8.figeLe?'<br><small class="muted">figée</small>':''}${NOTE_DET&&e8&&e8.tot!=null?`<br><small>${T?'perf. '+fc(e8.perf)+' + zone '+fc(e8.z):'3’ '+fc(e8.n3)+' · 1’30 '+fc(e8.n1)+' · zone '+fc(e8.z)+' · régul. '+fc(e8.rg)}</small>`:''}</td>${T?`<td>${mx.join('/')}</td>`:''}${cel('afl2',e.afl2,s2,mx[0])}${cel('afl3',e.afl3,s3,mx[1])}${T?'':cel('part',e.part,sp,4)}<td><b>${fc(tot)}</b></td></tr>`}).join('')}</table></div></section>`}
+    return `<tr><th class="l"><button class="lnk" data-act="fiche" data-k="${esc(k)}">${nm(e)}</button>${e.sexe?'':'<br><small class="warn">sexe ?</small>'}</th><td>${fc(b6&&b6.tot)}</td><td><b>${fc(e8&&e8.tot)}</b>${e8&&e8.rattrapage?'<br><small class="warn">S6 (rattrapage)</small>':''}${e8&&e8.figeLe?'<br><small class="muted">figée</small>':''}${e8&&e8.prof&&!e8.figeLe?'<br><small class="muted">mesure prof</small>':''}${NOTE_DET&&e8&&e8.tot!=null?`<br><small>${T?'perf. '+fc(e8.perf)+' + zone '+fc(e8.z):'3’ '+fc(e8.n3)+' · 1’30 '+fc(e8.n1)+' · zone '+fc(e8.z)+' · régul. '+fc(e8.rg)}</small>`:''}</td>${T?`<td>${mx.join('/')}</td>`:''}${cel('afl2',e.afl2,s2,mx[0])}${cel('afl3',e.afl3,s3,mx[1])}${T?'':cel('part',e.part,sp,4)}<td><b>${fc(tot)}</b></td></tr>`}).join('')}</table></div></section>`}
 /* ----- Pilotage ----- */
 function vPilotage(){if(!P.classe)return pasDeClasse('Pilotage');const cy=clsCy(P.classe),L=sessOf(cy),K=eleves();const al=alertes(P.classe);
   const G={G1:[],G2:[],G3:[],G4:[],'?':[]};K.forEach(k=>{const e=P.eleves[k];const v=e?vmaDe(e):null;G[grpVit(v)||'?'].push([k,v])});
@@ -854,7 +855,7 @@ function vExport(){return `<section class="card"><h2>Exporter · ${esc(P.classe|
   <div class="sub"><h3>Séances</h3><p class="small muted">Une ligne par élève et par séance : statut, projets tenus, écart, effort, charge, coach, réussite, conseil.</p><button class="btn pri" data-act="csv" data-v="seances">Télécharger</button></div></div></section>`}
 function exporter(type){if(!P.classe)return toast('Choisis une classe.');const cy=clsCy(P.classe),L=sessOf(cy),T=cy==='T',ev=T?['t7','t9']:['s6','s8'];let rows;
   if(type==='bilan'){rows=[['Classe','Nom','Prénom','Sexe','VMA','Projets tenus','Tentés','%','Degré AFL2',...L.map(s=>s.n+' tenus'),...L.map(s=>s.n+' ★AFL2'),...L.map(s=>s.n+' ★AFL3'),'Blanche AFL1',...(T?['Éval C1 500 m','Éval C2 500 m','Éval 1’30 m','Répartition']:['Éval 3’ m','Éval 1’30 m']),'Éval AFL1','AFL2','AFL3',...(T?[]:['Participation /4','AFL1 en rattrapage (S6)']),'Total /20','Retards','Oublis de tenue']];
-    eleves().forEach(k=>{const e=P.eleves[k];if(!e)return;const run=runOf(e);const [TT,N]=totaux(e);const b6=aflOf(run,e.seances[ev[0]],cy),e8=T?aflOf(run,e.seances[ev[1]],cy):a1Sec(run,e);
+    eleves().forEach(k=>{const e=P.eleves[k];if(!e)return;const run=runOf(e);const [TT,N]=totaux(e);const b6=aflOf(run,T?e.seances[ev[0]]:dEp(e,ev[0]),cy),e8=T?aflOf(run,e.seances[ev[1]],cy):a1Sec(run,e);
       const ex=T?[e8&&e8.t1?fT(e8.t1):'',e8&&e8.t2?fT(e8.t2):'',e8&&e8.r130?R(e8.r130):'',AFLMAX(cy,e).join('/')]:[e8?R(e8.d3||0):'',e8?R(e8.r130||0):''];
       rows.push([e.classe,e.nom,e.prenom,e.sexe||'',fV(vmaDe(e)),TT,N,N?R(100*TT/N):'',degreeOf(TT,N)||'',...L.map(s=>{const x=tenR(run,s.id);return x[1]?x[0]+'/'+x[1]:(e.seances[s.id]&&e.seances[s.id].st)||''}),...L.map(s=>starOf(k,s.id).a2?1:''),...L.map(s=>starOf(k,s.id).a3?1:''),b6&&b6.tot!=null?b6.tot:'',...ex,e8&&e8.tot!=null?e8.tot:'',e.afl2||'',e.afl3||'',...(T?[]:[e.part||'',e8&&e8.rattrapage?'oui':'']),(x=>x==null?'':x)(noteTot(e,cy,e8)),...tenueRetard(k).map(x=>x||'')])})}
   else{rows=[['Classe','Élève','Séance','Date','Reçu par','Statut','Projets tenus','Tentés','Écart (m)','Écart 500 m (s)','VMA','Effort (RPE)','Charge (UA)','Distance (m)','Coach','Coach remplaçant','Pratique adaptée','Réussite','Conseil','Prochaine fois','FC fin de série','FC récup 1 min','Baisse en 1 min']];

@@ -14,6 +14,12 @@ window.EPS_AIDE={appli:'Demi-fond · Outil prof',bouton:false,pied:'Toutes les d
 <li>AFL1 /12 = performance /8 (moyenne : temps des 1000 m, distance en 3’) + projet de distance sur 3’ /4 (à 5 m près = 4).</li>
 <li>Dans les tableaux, l’élève porte 🚶 ; le détail d’une séance signale s’il a été gêné pour respirer.</li>
 </ul><p class="astuce">Ce n’est pas automatique pour tout asthmatique : un asthme suivi et traité permet souvent de courir. Le parcours se décide avec l’avis médical.</p>`},
+{t:'🏁 Épreuve (Seconde)',html:`<ol>
+<li>Onglet <b>Épreuve</b> : choisis <b>S6 · épreuve blanche</b> ou <b>S8 · épreuve finale</b>, puis les courses notées : <b>3’ puis 1’30</b>, <b>3’ seul</b> ou <b>1’30 seul</b>. Tous les élèves de la classe sont listés.</li>
+<li><b>3’</b> : tours + mètres au coup de sifflet → distance et note /4. La mi-course (facultative) donne le point de régularité.</li>
+<li><b>1’30</b> : distance prévue (le projet de l’élève), puis touche la <b>zone d’arrivée</b> → note /4 et zone /3, comme dans l’outil CCF.</li>
+<li><b>Absent</b> / <b>Dispensé</b> sur chaque carte ; <b>Fille</b> / <b>Garçon</b> si le sexe manque (le barème en dépend).</li>
+<li><b>Résultats</b> : tableau, export CSV, impression. Tes mesures remplacent celles du carnet pour la séance choisie dans l’onglet <b>Note</b> (« mesure prof »).</li></ol>`},
 {t:'📋 Appel',html:`<ol>
 <li>Onglet <b>Appel</b> : tout le monde est présent par défaut. <b>Touche un nom</b> : Absent → Inapte → Inapte partiel → Présent (rouge, orange, jaune). <b>Appui long</b> sur un nom : précisions (retard, oubli de tenue, absence justifiée, oubli d’envoi) et fiche de l’élève. « ✓ Appel terminé » enregistre les présents. Pointillés = statut proposé d’après ce qui est reçu. Absent et inapte sont toujours distincts.</li>
 <li>Toucher le statut actif l’enlève. On peut changer à tout moment pendant le cours ; « Les non renseignés : présents » complète d’un coup.</li>

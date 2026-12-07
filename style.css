@@ -433,3 +433,44 @@ table.fseances td.l{text-align:left}.fit b small{font-weight:600}
   table.tt.cartes td .in{max-width:110px;display:inline-block;vertical-align:middle}
   details.alerts li,ul.alist li{display:block}details.alerts li>span:first-child,ul.alist li>span:first-child{margin-right:6px}
 }
+
+/* ===== v3.27 · onglet Épreuve (Seconde) : notation du 3’ et du 1’30 par le prof, sur le modèle de l'outil CCF ===== */
+.ep-l{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:8px 0}
+.ep-et{font-weight:800;min-width:130px}
+.ep-tabs{display:flex;gap:8px;position:sticky;top:var(--hh,0px);z-index:5;background:var(--bg);padding:8px 0;margin:4px 0}
+.ep-tabs button{flex:1;min-height:56px;border:2px solid #334155;border-radius:14px;background:#fff;color:#1c2128;font:inherit;font-weight:800;font-size:18px;cursor:pointer}
+.ep-tabs button.on{background:#334155;color:#fff}
+.ep-prog{position:relative;height:30px;border-radius:999px;background:#e5e9ee;overflow:hidden;margin:6px 0 4px}
+.ep-prog>div{height:100%;background:#15803d;transition:width .2s}
+.ep-prog span{position:absolute;inset:0;display:grid;place-items:center;font-weight:800;font-size:15px;color:#1c2128}
+.ep-c{padding:12px 14px;margin:10px 0;border-left:6px solid #c8cfd8}
+.ep-c.fait{border-left-color:#15803d}
+.ep-c.st{opacity:.75}
+.ep-h{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
+.ep-n{display:grid;place-items:center;min-width:40px;height:40px;border-radius:12px;background:#334155;color:#fff;font:800 18px/1 var(--font-display,system-ui)}
+.ep-c.fait .ep-n{background:#15803d}
+.ep-nom{flex:1;min-width:150px;font-size:19px}
+.ep-sx,.ep-ad{display:flex;gap:6px}
+.ep-sx button,.ep-ad button{min-height:48px;min-width:48px;padding:0 12px;border:2px solid #c8cfd8;border-radius:12px;background:#fff;color:#1c2128;font:inherit;font-weight:700;font-size:15px;cursor:pointer}
+.ep-sx button.on{background:#1c2128;border-color:#1c2128;color:#fff}
+.ep-ad button.on{background:#b91c1c;border-color:#b91c1c;color:#fff}
+.ep-r{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 10px;margin-top:10px}
+.ep-f{display:flex;flex-direction:column;gap:4px;flex:1;min-width:90px}
+.ep-f span{font-size:15px;font-weight:700;color:var(--muted)}
+.ep-f .in{max-width:none;font-size:24px;text-align:center}
+.ep-plus{font:800 24px/52px var(--font-display,system-ui);color:var(--muted)}
+.ep-res{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-left:auto}
+.ep-d{font:800 19px/1 var(--font-display,system-ui);min-width:0}
+.ep-nb{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:78px;min-height:56px;padding:4px 10px;border-radius:12px;background:#eef1f5;color:#5b6470}
+.ep-nb b{font:800 24px/1 var(--font-display,system-ui)}
+.ep-nb small{font-size:15px;font-weight:700}
+.ep-nb.ok{background:#15803d;color:#fff}
+.ep-mi{margin-top:8px}.ep-mi>summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.ep-zl{font-weight:800;margin:12px 0 6px}
+.ep-z{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.ep-z button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:76px;padding:6px 4px;border:2px solid var(--zc);border-radius:14px;background:#fff;color:var(--zc);font:inherit;cursor:pointer;text-align:center}
+.ep-z button b{font-size:17px}.ep-z button span{font-size:15px;line-height:1.15;color:#1c2128}.ep-z button i{font-style:normal;font-weight:800;font-size:15px}
+.ep-z button.on{background:var(--zc);color:#fff;box-shadow:0 0 0 3px #12222b}
+.ep-z button.on span{color:#fff}
+@media (max-width:600px){.ep-z{grid-template-columns:repeat(2,minmax(0,1fr))}.ep-z button:first-child{grid-column:1/-1}.ep-res{margin-left:0;width:100%}.ep-et{min-width:0}}
+@media print{.ep-tabs,.ep-l .seg{display:none}}
