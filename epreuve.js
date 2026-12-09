@@ -37,6 +37,31 @@ function epCalc(e,sid){const x=epX(e,sid)||{c3:{},p:{}},F=e.sexe==='F',o={};
 function epTot(o,ch){const p=a=>a.every(v=>v!=null)?a.reduce((s,v)=>s+v,0):null;
   return ch==='p'?[p([o.n1,o.z]),7]:ch==='c3'?[p([o.n3,o.rg==null?0:o.rg]),5]:[p([o.n3,o.n1,o.z,o.rg==null?0:o.rg]),12]}
 
+/* v1.5 : ordre de passage et 2 groupes de course, comme l'outil CCF demi-fond.
+   Au départ : classés du moins rapide au plus rapide (vitesse sur 3’ connue pour la séance) ;
+   Groupe 1 = la moitié la moins rapide, Groupe 2 = la plus rapide. Flèches ▲ ▼, numéro à toucher pour changer de place,
+   bouton pour changer de groupe. Gardé par classe et par épreuve (P.epUI.ord / gr / gf). */
+function epVit(e,sid){try{const r=runOf(e);const v=isM(r)?vmmOf(r,sid):vmaOf(r,sid);return v&&v>0?v:null}catch(x){return null}}
+/* absent ou dispensé : à l'épreuve, ou noté à l'appel de la séance */
+function epAbs(k,sid){const e=P.eleves[k],x=e&&epX(e,sid);if(x&&x.st)return true;try{const t=statut(k,sid);return t.manuel&&['absent','abj','disp'].includes(t.c)}catch(z){return false}}
+function epOrd(sid,K){const u=epUI(),key=P.classe+'|'+sid;u.ord=u.ord||{};u.gr=u.gr||{};u.gf=u.gf||{};
+  let o=u.ord[key],g=u.gr[key];
+  if(!o||!g){const v=k=>epVit(P.eleves[k],sid);const tri=K.slice().sort((a,b)=>{const x=v(a),y=v(b);if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;return x-y});
+    /* v1.5 : les absents (appel ou épreuve) ne comptent pas dans les moitiés ; ils vont en fin de Groupe 1 */
+    const ab=tri.filter(k=>epAbs(k,sid)),pr=tri.filter(k=>!epAbs(k,sid));
+    const conn=pr.filter(k=>v(k)!=null),inc=pr.filter(k=>v(k)==null),n1=Math.max(0,Math.ceil(pr.length/2)-inc.length);g={};   /* moitiés égales sur les présents */
+    conn.forEach((k,i)=>g[k]=i<n1?1:2);inc.forEach(k=>g[k]=1);ab.forEach(k=>g[k]=1);   /* vitesse inconnue : Groupe 1, en fin de groupe */
+    o=conn.slice(0,n1).concat(inc,ab,conn.slice(n1));u.ord[key]=o;u.gr[key]=g}
+  /* élèves ajoutés ou retirés de la liste depuis */
+  const S=new Set(K);o=o.filter(k=>S.has(k));K.forEach(k=>{if(!o.includes(k)){o.push(k);g[k]=g[k]||1}});
+  o=o.filter(k=>g[k]===1).concat(o.filter(k=>g[k]!==1));u.ord[key]=o;
+  if(!['1','2','t'].includes(u.gf[key]))u.gf[key]='1';
+  return {o,g,f:u.gf[key],key}}
+/* v1.5 : place = rang dans son groupe (1 à n), le groupe ne change pas */
+function epBouger(sid,k,place){const u=epUI(),key=P.classe+'|'+sid,o=u.ord[key],g=u.gr[key];if(!o||!g)return;
+  const G=o.filter(x=>g[x]===g[k]),i=G.indexOf(k);if(i<0)return;const to=Math.max(0,Math.min(G.length-1,place));if(to===i)return;
+  G.splice(i,1);G.splice(to,0,k);const a=G,b=o.filter(x=>g[x]!==g[k]);u.ord[key]=g[k]===1?a.concat(b):b.concat(a)}
+
 function vEpreuve(){if(!P.classe)return pasDeClasse('Épreuve');
   if(clsCy(P.classe)==='T')return `<section class="card"><h2>Épreuve</h2><p>Cet onglet note l’épreuve de <b>Seconde</b> (3’ et 1’30). Pour la Terminale, utilise l’outil CCF.</p></section>`+carteCCF('Épreuve de Terminale.');
   const u=epUI(),ch=u.ch[u.sid],K=eleves();
@@ -49,12 +74,17 @@ function vEpreuve(){if(!P.classe)return pasDeClasse('Épreuve');
   <p class="small muted">Barème de Seconde de l’appli élève. Ces mesures remplacent celles du carnet pour ${u.sid.toUpperCase()} dans l’onglet Note.</p></section>
   <div class="ep-tabs" role="tablist">${tabs.map(([c,t])=>`<button role="tab" aria-selected="${u.c===c}" class="${u.c===c?'on':''}" data-act="epc" data-v="${c}">${t}</button>`).join('')}</div>`;
   if(u.c==='res')return h+epResultats(K,u.sid,ch);
-  h+=`<div class="ep-prog"><div style="width:${K.length?Math.round(nF/K.length*100):0}%"></div><span>${nF} / ${K.length} élèves saisis</span></div>`;
-  h+=K.map((k,i)=>epCarte(k,i,u.sid,u.c)).join('');
+  const R=epOrd(u.sid,K),n1=R.o.filter(k=>R.g[k]===1).length,n2=R.o.length-n1;
+  const vis=R.o.filter(k=>R.f==='t'||String(R.g[k])===R.f),nFv=vis.filter(fait).length;
+  const nAbG=R.o.filter(k=>epAbs(k,u.sid)).length,rang=k=>R.o.filter(x=>R.g[x]===R.g[k]).indexOf(k)+1;
+  h+=`<div class="ep-grp">${[['1',`Groupe 1 · moins rapides (${n1})`],['2',`Groupe 2 · plus rapides (${n2})`],['t','Tous']].map(([g,t])=>`<button type="button" class="chip ${R.f===g?'on':''}" data-act="epgf" data-v="${g}">${t}</button>`).join('')}</div>
+  <p class="small muted ep-aide">▲ ▼ pour changer l’ordre · touche le <b>numéro</b> pour choisir sa place dans le groupe · « → Groupe » pour changer de groupe. <button type="button" class="lnk small" data-act="epregr">Refaire les groupes d’après les vitesses${nAbG?` (sans les ${nAbG} absent${nAbG>1?'s':''})`:''}</button></p>`;
+  h+=`<div class="ep-prog"><div style="width:${vis.length?Math.round(nFv/vis.length*100):0}%"></div><span>${nFv} / ${vis.length} élèves saisis${R.f==='t'?'':' dans ce groupe'} · ${nF} / ${K.length} dans la classe</span></div>`;
+  h+=vis.map(k=>{const i=R.o.indexOf(k),j=vis.indexOf(k);return epCarte(k,i,u.sid,u.c,{g:R.g[k],n:rang(k),ab:epAbs(k,u.sid),haut:j===0||(R.f==='t'&&R.g[vis[j-1]]!==R.g[k]),bas:j===vis.length-1||(R.f==='t'&&R.g[vis[j+1]]!==R.g[k])})}).join('');
   const nx=u.c==='c3'&&ch==='both'?['p','Suite : le 1’30 →']:['res','🏆 Voir les résultats →'];
   return h+`<p><button class="btn pri" data-act="epc" data-v="${nx[0]}">${nx[1]}</button></p>`}
 
-function epCarte(k,i,sid,c){const e=P.eleves[k];if(!e)return '';const x=epX(e,sid)||{c3:{},p:{}},st=x.st||'',o=epCalc(e,sid),dc=e.seances[sid]||{};
+function epCarte(k,i,sid,c,pl){pl=pl||{};const e=P.eleves[k];if(!e)return '';const x=epX(e,sid)||{c3:{},p:{}},st=x.st||'',o=epCalc(e,sid),dc=e.seances[sid]||{};
   const ki=esc(k),inp=(f,v,ph,lab,w)=>`<label class="ep-f"${w?` style="max-width:${w}px"`:''}><span>${lab}</span><input class="in" type="text" inputmode="numeric" data-ep="${f}" data-k="${ki}" data-sid="${sid}" value="${esc(v==null?'':v)}" placeholder="${esc(ph||'')}" autocomplete="off"></label>`;
   let corps='';
   if(!st&&c==='c3'){const c3=x.c3||{},cc=dc.c3||{},cd=c3dist(cc);
@@ -63,13 +93,16 @@ function epCarte(k,i,sid,c){const e=P.eleves[k];if(!e)return '';const x=epX(e,si
       <details class="ep-mi"${c3.mt||c3.mp?' open':''}><summary>Mi-course à 1’30 (régularité, 1 point)</summary><div class="ep-r">${inp('c3.mt',c3.mt,'','Tours',110)}<span class="ep-plus">+</span>${inp('c3.mp',c3.mp,'','Mètres',120)}</div></details>
       ${cd!=null?`<p class="small muted">Carnet de l’élève : ${cd} m</p>`:''}`}
   if(!st&&c==='p'){const p=x.p||{},pc=dc.p||{};
-    corps=`<div class="ep-r">${inp('p.proj',p.proj,num(pc.proj)!=null?pc.proj:'','Distance prévue (m)',190)}<div class="ep-res" id="ep-r-${i}">${epRes1(e,o)}</div></div>
+    /* v1.5 : le projet du carnet est écrit dans la case (plus seulement en gris) et compte si on touche la zone sans le retaper */
+    corps=`<div class="ep-r">${inp('p.proj',p.proj!=null&&p.proj!==''?p.proj:(num(pc.proj)!=null?pc.proj:''),'','Distance prévue (m)',190)}<div class="ep-res" id="ep-r-${i}">${epRes1(e,o)}</div></div>
       <div class="ep-zl">Zone d’arrivée</div><div class="ep-z">${EP_Z.map(z=>`<button type="button" class="${p.z===z[0]?'on':''}" style="--zc:${z[5]}" data-act="epzone" data-k="${ki}" data-v="${z[0]}" aria-pressed="${p.z===z[0]}"><b>${z[1]}</b><span>${z[2]}</span><i>${z[4]} pt${z[4]>1?'s':''}</i></button>`).join('')}</div>
       ${num(pc.proj)!=null?`<p class="small muted">Projet écrit dans le carnet : ${esc(pc.proj)} m</p>`:''}`}
   const sx=`<div class="ep-sx">${['F','G'].map(s=>`<button type="button" class="${e.sexe===s?'on':''}" data-act="epsexe" data-k="${ki}" data-v="${s}" aria-pressed="${e.sexe===s}">${s==='F'?'Fille':'Garçon'}</button>`).join('')}</div>`;
   const ad=`<div class="ep-ad">${[['abs','Absent'],['disp','Dispensé']].map(([s,t])=>`<button type="button" class="${st===s?'on':''}" data-act="epst" data-k="${ki}" data-v="${s}" aria-pressed="${st===s}">${t}</button>`).join('')}</div>`;
   const ok=st?true:c==='c3'?epA3(x):epAP(x);
-  return `<section class="card ep-c${ok?' fait':''}${st?' st':''}" id="ep-c-${i}"><div class="ep-h"><span class="ep-n">${i+1}</span><span class="ep-nom">${nm(e)}</span>${sx}${ad}</div>
+  const vit=epVit(e,sid),og=pl.g===1?2:1;
+  const mv=`<span class="ep-mv"><button type="button" data-act="epmv" data-k="${ki}" data-v="-1" aria-label="Monter"${pl.haut?' disabled':''}>▲</button><button type="button" data-act="epmv" data-k="${ki}" data-v="1" aria-label="Descendre"${pl.bas?' disabled':''}>▼</button></span>`;
+  return `<section class="card ep-c${ok?' fait':''}${st?' st':''}${pl.ab&&!st?' ab':''} g${pl.g||1}" id="ep-c-${i}"><div class="ep-h">${mv}<button type="button" class="ep-n" data-act="epnum" data-k="${ki}" title="Changer de place">${pl.n||i+1}</button><span class="ep-nom">${nm(e)}<small class="ep-vit">${vit?fV(vit)+' km/h':'vitesse ?'} · G${pl.g||1}${pl.ab&&!st?' · absent à l’appel':''}</small></span><button type="button" class="ep-gb" data-act="epgr" data-k="${ki}">→ Groupe ${og}</button>${sx}${ad}</div>
     ${e.sexe?'':'<p class="warn small">Choisis Fille ou Garçon : le barème en dépend.</p>'}${st?`<p class="muted">${st==='abs'?'Absent':'Dispensé'} : pas de note sur cette épreuve.</p>`:corps}</section>`}
 const epB=(v,m,t)=>`<span class="ep-nb${v==null?'':' ok'}"><b>${fc(v)}</b><small>${t} /${m}</small></span>`;
 function epRes3(e,o){return `<span class="ep-d">${o.d3!=null?'= '+o.d3+' m':''}</span>${epB(o.n3,4,'3’')}${epB(o.rg,1,'régul.')}`}
@@ -95,10 +128,22 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act^="ep
   if(a==='epch')return epGarde(()=>{u.ch[u.sid]=v;u.c=''});
   if(a==='epc')return epGarde(()=>{u.c=v;window.scrollTo(0,0)});
   if(a==='epcsv')return epCsv();
+  if(a==='epgf')return epGarde(()=>{epOrd(u.sid,eleves());u.gf[P.classe+'|'+u.sid]=v});
+  if(a==='epregr'){if(!confirm('Refaire les 2 groupes d’après les vitesses ? L’ordre et les groupes changés à la main seront perdus.'))return;
+    return epGarde(()=>{const key=P.classe+'|'+u.sid;if(u.ord)delete u.ord[key];if(u.gr)delete u.gr[key]})}
+  if(a==='epplace'){closeModal();return epGarde(()=>{epOrd(u.sid,eleves());epBouger(u.sid,k,Number(v))})}
+  if(a==='epmv'||a==='epnum'||a==='epgr'){const R=epOrd(u.sid,eleves());const key=R.key;
+    if(a==='epmv'){const vis=R.o.filter(x=>R.f==='t'||String(R.g[x])===R.f),j=vis.indexOf(k),w=vis[j+Number(v)];if(!w)return;
+      return epGarde(()=>{const o=u.ord[key],a1=o.indexOf(k),b1=o.indexOf(w);o[a1]=w;o[b1]=k})}
+    if(a==='epgr')return epGarde(()=>{R.g[k]=R.g[k]===1?2:1;const o=u.ord[key];u.ord[key]=o.filter(x=>R.g[x]===1).concat(o.filter(x=>R.g[x]!==1));toast&&toast('→ Groupe '+R.g[k])});
+    const e0=P.eleves[k],G=R.o.filter(x=>R.g[x]===R.g[k]),i0=G.indexOf(k);
+    return modal(`<h2>Place de ${esc(e0?e0.full:'')}</h2><p class="muted">Groupe ${R.g[k]} · actuellement n°${i0+1}. Touche sa nouvelle place :</p>
+      <div class="ep-pl">${G.map((x,j)=>`<button type="button" class="${j===i0?'on':''}" data-act="epplace" data-k="${esc(k)}" data-v="${j}">${j+1}</button>`).join('')}</div>
+      <p><button class="btn" data-act="closem">Annuler</button></p>`)}
   const e=k&&P.eleves[k];if(!e)return;
   if(a==='epsexe')return epGarde(()=>{e.sexe=v});
   if(a==='epst')return epGarde(()=>{const x=epDe(e,u.sid,true);x.st=x.st===v?'':v});
-  if(a==='epzone')return epGarde(()=>{const x=epDe(e,u.sid,true);x.p=x.p||{};const inp=[...document.querySelectorAll('[data-ep="p.proj"]')].find(x=>x.dataset.k===k&&x.dataset.sid===u.sid);if(inp&&inp.value.trim())x.p.proj=inp.value.trim();x.p.z=x.p.z===v?'':v});
+  if(a==='epzone')return epGarde(()=>{const x=epDe(e,u.sid,true);x.p=x.p||{};const inp=[...document.querySelectorAll('[data-ep="p.proj"]')].find(x=>x.dataset.k===k&&x.dataset.sid===u.sid);const dp=e.seances[u.sid]&&e.seances[u.sid].p;const pv=(inp&&inp.value.trim())||(dp&&num(dp.proj)!=null?String(dp.proj):'');if(pv)x.p.proj=pv;x.p.z=x.p.z===v?'':v});
 });
 /* saisie : enregistrée à chaque chiffre, résultat mis à jour sans redessiner la page (le clavier reste ouvert) */
 document.addEventListener('input',ev=>{const t=ev.target;if(!t.dataset||!t.dataset.ep)return;const k=t.dataset.k,sid=t.dataset.sid,f=t.dataset.ep,e=P.eleves[k];if(!e)return;
