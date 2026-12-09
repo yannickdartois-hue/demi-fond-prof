@@ -33,9 +33,14 @@ function vmaOf(run,sid){
      Pour les récupérations et les séries marquées 'E' : VMA estimée = vitesse du 3’ × 0,86 (VMA_3). */
   if(cy==='S'){const v6=se.s6&&c3dist(se.s6.c3);if(i>=6&&v6)return v6/50;
     /* v2.0 : S2 = test 36"/24" (VMA mesurée) → vitesse sur 3’ estimée = VMA ÷ 0,86 ; dès la S4, le 3’ couru en S3 la remplace */
-    const vt2=testVma(se.s2&&se.s2.ts),v3=vt2&&se.s3&&c3dist(se.s3.c3);if(i>=3&&v3)return v3/50;
+    /* v6.21 : le 3’ de S3 sert même sans test 36"/24" en S2 (élève absent en S2) */
+    const vt2=testVma(se.s2&&se.s2.ts),v3=se.s3&&c3dist(se.s3.c3);if(i>=3&&v3)return v3/50;
+    /* élève v1.4 (prof v1.3) : pas de 3’ en S3 (absent) → le dernier 3’ couru avant la séance (S4, S5…), avant toute estimation par le test : tout le monde a une vitesse sur 3’ mesurée de la même façon */
+    if(i>=4)for(let k=i-1;k>=3;k--){const x=se[L[k].id],dd=x&&c3dist(x.c3);if(dd)return dd/50}
     /* v5.3 : en S3 (premier 3' couru), vitesse sur 3' estimée = VMA du 36"/24" × 1,07 (un 3' à fond se court vers 105-110 % de la VMA) ; en S2, inchangé */
     if(i===2&&vt2)return vt2*1.07;if(i>=1&&vt2)return vt2/VMA_3;
+    /* v6.21 : ni test ni 3’ précédent → le 3’ couru plus tôt dans la séance du jour (ex. S4 : le 3’ avant les 400 m + 200 m) */
+    const vj3=i>=2&&se[sid]&&c3dist(se[sid].c3);if(vj3)return vj3/50;
     const v2=se.s2&&c3dist(se.s2.t3m);if(i>=1&&v2)return v2/50;   /* anciens carnets : test de 3’ en S2 */
     const al=se.s1&&se.s1.al;const v1=al?(al[3]&&num(al[3].re)!=null?num(al[3].re):(al[2]?num(al[2].re):null)):null;   /* v4.3 : 3 allures, « à fond » = 3e */return v1||num(run.vmaManuelle)||null}
   /* Terminale : test 36"/24" en T2, re-test en T5 (anciens carnets : T6) */
@@ -47,7 +52,8 @@ function lastNum(a){if(!a)return null;const v=a.map(num).filter(x=>x!=null);retu
 function c3dist(c){if(!c)return null;return tp(c.ft,c.fp)}
 function c3half(c){if(!c)return null;return tp(c.mt,c.mp)}
 function c3reg(c){const d=c3dist(c),h=c3half(c);if(d==null||h==null)return null;return (d-h)-h}
-function p130real(p){if(!p)return null;const pr=num(p.proj),e=num(p.ec);if(pr==null||e==null)return null;return pr+e}
+/* v1.4 : hors zone (plus de 15 m de la ligne, 0 point en Seconde) → la distance réellement parcourue (tours × 200 m + plot), si elle est notée, remplace projet ± écart */
+function p130real(p){if(!p)return null;const pr=num(p.proj),e=num(p.ec);if(pr==null||e==null)return null;const dr=num(p.dr);if(Math.abs(e)>15&&dr!=null&&dr>0)return dr;return pr+e}
 const prevu=(dist_,pct,v)=>v?tSec(dist_,v*pct/100):null;
 const VMA_3=0.86;   /* VMA estimée ≈ vitesse moyenne d'un 3’ à fond × 0,86 (test de 3’, académie de Bordeaux) */
 const pctRow=r=>r[3]==='E'?r[1]*VMA_3:r[1];   /* série en % de la VMA estimée (Seconde) */
