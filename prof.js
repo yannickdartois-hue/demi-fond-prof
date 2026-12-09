@@ -305,11 +305,13 @@ function qrPlein(titre,sous,parts){const d=document.createElement('div');d.class
   const h=parts.length>1?setInterval(()=>{i=(i+1)%parts.length;z.innerHTML=svgQR(parts[i]);n.textContent=(i+1)+' / '+parts.length+' · la tablette vise jusqu’au bout'},1100):null;
   d.querySelector('.btn.pri.big').onclick=()=>{if(h)clearInterval(h);d.remove()};document.body.appendChild(d)}
 /* v2.2 : séances reçues, par séance : rangs des élèves dans la liste (« 0.3.12 ») → la tablette affiche « ✓ reçue par le professeur » */
+/* v1.4 : vitesse de référence de chaque élève (telle que la tablette la connaît) pour la séance du QR : un groupe recréé sur un autre téléphone la retrouve */
+function vrDe(c,L,sid){const o=[];   /* Seconde : vitesse sur 3’ ; Terminale : VMA */(L.eleves||[]).forEach((n,i)=>{const e=P.eleves[cleEleve(c,n)];if(!e)return;const r=runOf(e);if(isM(r))return;const v=vmaOf(r,sid);if(v&&v>4&&v<30)o.push(i+':'+Math.round(v*10))});return o.length?o.join('.'):undefined}
 function recusDe(c,L){const o={};sessOf(L.cy||'S').forEach(s=>{const r=[];(L.eleves||[]).forEach((n,i)=>{const e=P.eleves[cleEleve(c,n)];if(e&&e.recu&&e.recu[s.id])r.push(i)});if(r.length)o[s.id]=r.join('.')});return Object.keys(o).length?o:undefined}
 async function qrDemarrage(c,sId,cjForce,svgSeul){const L=P.classesL[c],k=await clePublique();if(sId){P.seance=sId;sauver()}if(!L.cc){L.cc=EPSCode.nouvelleCle();sauver()}
   /* v3.7 : le QR ouvre la séance choisie (onglet Séance ou boutons sous le QR) : une seule séance du jour, la même partout */
   const sid=cjForce?cjForce.s:seanceCourante(L.cy||'S'),jr=EPSCode.jour(),cj=cjForce||{d:jr,s:String(sid),k:await EPSCode.code(L.cc,c,jr,sid)};
-  const txt=await DFQR.encoder({a:'DFE',v:1,t:'C',c,y:L.cy||'S',l:L.eleves,u:L.lien||'',k,cc:L.cc,cj,rc:recusDe(c,L)});
+  const txt=await DFQR.encoder({a:'DFE',v:1,t:'C',c,y:L.cy||'S',l:L.eleves,u:L.lien||'',k,cc:L.cc,cj,rc:recusDe(c,L),vr:vrDe(c,L,sid)});
   if(svgSeul){try{return DFQR.svgQR(txt)}catch(e){return '<p class="warn">Trop de données pour un seul QR.</p>'}}   /* v2.0 : le QR ouvre toujours la séance en cours (2 h) */
   const sj=(SBY[sid]||{}).n||'';
   /* v3.7 : boutons pour choisir la séance que le QR ouvre */
