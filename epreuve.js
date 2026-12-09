@@ -80,6 +80,7 @@ function vEpreuve(){if(!P.classe)return pasDeClasse('Épreuve');
   h+=`<div class="ep-grp">${[['1',`Groupe 1 · moins rapides (${n1})`],['2',`Groupe 2 · plus rapides (${n2})`],['t','Tous']].map(([g,t])=>`<button type="button" class="chip ${R.f===g?'on':''}" data-act="epgf" data-v="${g}">${t}</button>`).join('')}</div>
   <p class="small muted ep-aide">▲ ▼ pour changer l’ordre · touche le <b>numéro</b> pour choisir sa place dans le groupe · « → Groupe » pour changer de groupe. <button type="button" class="lnk small" data-act="epregr">Refaire les groupes d’après les vitesses${nAbG?` (sans les ${nAbG} absent${nAbG>1?'s':''})`:''}</button></p>`;
   h+=`<div class="ep-prog"><div style="width:${vis.length?Math.round(nFv/vis.length*100):0}%"></div><span>${nFv} / ${vis.length} élèves saisis${R.f==='t'?'':' dans ce groupe'} · ${nF} / ${K.length} dans la classe</span></div>`;
+  if(u.c==='c3')h+=`<p><button type="button" class="btn pri big ep-go" data-epc="ouvrir">🏁 Mode course : je compte les tours${R.f==='t'?'':' du Groupe '+R.f}</button></p>`;
   h+=vis.map(k=>{const i=R.o.indexOf(k),j=vis.indexOf(k);return epCarte(k,i,u.sid,u.c,{g:R.g[k],n:rang(k),ab:epAbs(k,u.sid),haut:j===0||(R.f==='t'&&R.g[vis[j-1]]!==R.g[k]),bas:j===vis.length-1||(R.f==='t'&&R.g[vis[j+1]]!==R.g[k])})}).join('');
   const nx=u.c==='c3'&&ch==='both'?['p','Suite : le 1’30 →']:['res','🏆 Voir les résultats →'];
   return h+`<p><button class="btn pri" data-act="epc" data-v="${nx[0]}">${nx[1]}</button></p>`}
@@ -90,7 +91,7 @@ function epCarte(k,i,sid,c,pl){pl=pl||{};const e=P.eleves[k];if(!e)return '';con
   if(!st&&c==='c3'){const c3=x.c3||{},cc=dc.c3||{},cd=c3dist(cc);
     corps=`<div class="ep-r">${inp('c3.ft',c3.ft,'','Tours',110)}<span class="ep-plus">+</span>${inp('c3.fp',c3.fp,'','Mètres',120)}
       <div class="ep-res" id="ep-r-${i}">${epRes3(e,o)}</div></div>
-      <details class="ep-mi"${c3.mt||c3.mp?' open':''}><summary>Mi-course à 1’30 (régularité, 1 point)</summary><div class="ep-r">${inp('c3.mt',c3.mt,'','Tours',110)}<span class="ep-plus">+</span>${inp('c3.mp',c3.mp,'','Mètres',120)}</div></details>
+      <details class="ep-mi"${c3.mt||c3.mp?' open':''}><summary>Mi-course à 1’30 (régularité, 1 point)${c3.mest?' · estimée d’après les passages':''}</summary><div class="ep-r">${inp('c3.mt',c3.mt,'','Tours',110)}<span class="ep-plus">+</span>${inp('c3.mp',c3.mp,'','Mètres',120)}</div></details>
       ${cd!=null?`<p class="small muted">Carnet de l’élève : ${cd} m</p>`:''}`}
   if(!st&&c==='p'){const p=x.p||{},pc=dc.p||{};
     /* v1.5 : le projet du carnet est écrit dans la case (plus seulement en gris) et compte si on touche la zone sans le retaper */
@@ -151,3 +152,61 @@ document.addEventListener('input',ev=>{const t=ev.target;if(!t.dataset||!t.datas
   const card=t.closest('.ep-c'),r=card&&card.querySelector('.ep-res');const o=epCalc(e,sid);if(r)r.innerHTML=g==='c3'?epRes3(e,o):epRes1(e,o);
   if(card)card.classList.toggle('fait',g==='c3'?epA3(x):epAP(x))});
 document.addEventListener('change',ev=>{const t=ev.target;if(t.dataset&&t.dataset.ep)sauver()});
+
+/* =====================================================================
+   v1.6 : MODE COURSE (3’) — le prof compte les tours au passage.
+   Une ligne par coureur du groupe : on la touche à chaque passage sur la ligne (+1 tour, heure du passage gardée).
+   1’30 : bip ; la mi-course (régularité) est calculée d'après les heures de passage (allure constante sur le tour).
+   3’00 : bip, le chrono s'arrête ; on tape les mètres au plot de chacun. Tours et mètres vont dans la carte de l'élève.
+   Sécurité : 2 touches à moins de 20 s d'écart sur le même élève = une seule (double touche).
+   ===================================================================== */
+const EPC={dur:180,mi:90,anti:20};
+let EPR=null;   /* course en cours : {sid,ks,t0,fin,h} */
+function epcMs(){return EPR&&EPR.t0?Math.min(EPC.dur*1000,(EPR.fin||Date.now())-EPR.t0):0}
+const epcFmt=ms=>{const s=Math.floor(ms/1000);return Math.floor(s/60)+'’'+String(s%60).padStart(2,'0')};
+function epcBip(n){try{for(let i=0;i<n;i++)setTimeout(()=>beep(i===n-1?1320:880,i===n-1?500:180),i*260);navigator.vibrate&&navigator.vibrate(n>1?[200,100,400]:200)}catch(e){}}
+/* distance à un instant t (s), d'après les passages : tours finis + part du tour en cours (allure constante sur le tour) */
+function epcDistA(pas,t,fin){let n=0;while(n<pas.length&&pas[n]<=t)n++;const a=n?pas[n-1]:0,b=n<pas.length?pas[n]:null;
+  if(b!=null)return n*200+Math.round(200*(t-a)/(b-a));
+  if(fin!=null&&pas.length){const tf=EPC.dur,dl=fin-pas.length*200;if(tf>a)return n*200+Math.round(dl*(t-a)/(tf-a))}
+  return null}
+function epcOuvrir(){const u=epUI(),R=epOrd(u.sid,eleves()),g=R.f==='t'?null:Number(R.f);
+  const ks=R.o.filter(k=>(g==null||R.g[k]===g)&&!epAbs(k,u.sid));if(!ks.length)return toast('Personne à faire courir dans ce groupe.');
+  EPR={sid:u.sid,g,ks,t0:0,fin:0,pas:{}};ks.forEach(k=>{const x=epX(P.eleves[k],u.sid),c=x&&x.c3;EPR.pas[k]=(c&&Array.isArray(c.pas))?c.pas.slice():[]});
+  const d=document.createElement('div');d.className='epc';d.id='epc';document.body.appendChild(d);
+  try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(l=>{if(EPR)EPR.lock=l;else l.release()}).catch(()=>{})}catch(e){}
+  epcDessin()}
+function epcDessin(){const d=$('#epc');if(!d||!EPR)return;const ms=epcMs(),fini=ms>=EPC.dur*1000,lance=!!EPR.t0;
+  const lig=EPR.ks.map((k,i)=>{const e=P.eleves[k],p=EPR.pas[k]||[],x=epX(e,EPR.sid),c=(x&&x.c3)||{};
+    return `<div class="epc-l${fini?' fini':''}" data-epck="${esc(k)}"><span class="epc-n">${i+1}</span><span class="epc-nom">${nm(e)}</span>
+      <span class="epc-t"><b>${p.length}</b><small>tour${p.length>1?'s':''}</small></span>
+      ${fini?`<label class="epc-m"><span>+ mètres</span><input class="in" type="text" inputmode="numeric" data-epcm="${esc(k)}" value="${esc(c.fp==null?'':c.fp)}" placeholder="0" autocomplete="off"></label>`
+        :`<button type="button" class="epc-moins" data-epcmoins="${esc(k)}" aria-label="Enlever un tour"${p.length?'':' disabled'}>−1</button>`}</div>`}).join('');
+  d.innerHTML=`<div class="epc-tete"><div class="epc-ch${fini?' fini':''}" id="epc-ch">${epcFmt(ms)}</div>
+    <div class="epc-info">${fini?'<b>Terminé.</b> Tape les mètres au plot de chacun.':lance?(ms<EPC.mi*1000?'Touche la ligne d’un élève <b>à chaque passage</b>.':'Mi-course passée : la régularité est calculée d’après les passages.'):'<b>Groupe '+(EPR.g||'tous')+'</b> · '+EPR.ks.length+' coureurs. Lance le chrono au départ.'}</div>
+    <div class="epc-bt">${lance?(fini?'':`<button type="button" class="btn" data-epc="stop">Arrêter</button>`):`<button type="button" class="btn pri big" data-epc="go">▶ Départ</button>`}<button type="button" class="btn" data-epc="fermer">${fini?'✓ Terminer':'Fermer'}</button></div></div>
+    <div class="epc-liste">${lig}</div>`}
+function epcTick(){if(!EPR||!EPR.t0||EPR.fin)return;const ms=epcMs(),c=$('#epc-ch');if(c)c.textContent=epcFmt(ms);
+  if(!EPR.b1&&ms>=EPC.mi*1000){EPR.b1=1;epcBip(1);epcDessin()}
+  if(ms>=EPC.dur*1000){EPR.fin=EPR.t0+EPC.dur*1000;epcBip(3);epcEnreg();epcDessin();return}
+  EPR.h=setTimeout(epcTick,200)}
+/* écrit tours, passages et mi-course estimée dans la mesure de l'élève */
+function epcEnreg(){if(!EPR)return;EPR.ks.forEach(k=>{const e=P.eleves[k];if(!e)return;const p=EPR.pas[k]||[];const x=epDe(e,EPR.sid,true);x.c3=x.c3||{};
+  if(!EPR.t0&&!p.length)return;x.c3.pas=p.slice();x.c3.ft=String(p.length);
+  const fin=num(x.c3.fp)!=null?p.length*200+num(x.c3.fp):null,dm=epcDistA(p,EPC.mi,fin);
+  if(dm!=null){x.c3.mt=String(Math.floor(dm/200));x.c3.mp=String(dm%200);x.c3.mest=1}});sauver()}
+document.addEventListener('click',ev=>{const t=ev.target;
+  const b=t.closest&&t.closest('[data-epc]');if(b){const a=b.dataset.epc;
+    if(a==='ouvrir')return epcOuvrir();
+    if(!EPR)return;
+    if(a==='go'){try{sonPret&&sonPret()}catch(e){}EPR.t0=Date.now();EPR.fin=0;EPR.b1=0;epcBip(1);epcDessin();return epcTick()}
+    if(a==='stop'){if(!confirm('Arrêter la course avant 3’ ?'))return;clearTimeout(EPR.h);EPR.fin=Date.now();epcEnreg();return epcDessin()}
+    if(a==='fermer'){if(EPR.t0&&!EPR.fin&&!confirm('La course n’est pas finie. Fermer quand même ? Les tours comptés sont gardés.'))return;
+      clearTimeout(EPR.h);epcEnreg();try{EPR.lock&&EPR.lock.release()}catch(e){}EPR=null;const d=$('#epc');if(d)d.remove();return rendre()}}
+  const m=t.closest&&t.closest('[data-epcmoins]');if(m&&EPR){const p=EPR.pas[m.dataset.epcmoins];if(p&&p.length){p.pop();navigator.vibrate&&navigator.vibrate(40);epcDessin()}return}
+  const l=t.closest&&t.closest('[data-epck]');if(l&&EPR&&EPR.t0&&!EPR.fin&&!t.closest('input')){const k=l.dataset.epck,p=EPR.pas[k];const s=Math.round(epcMs()/100)/10;
+    if(p.length&&s-p[p.length-1]<EPC.anti){l.classList.add('refus');setTimeout(()=>l.classList.remove('refus'),400);return}
+    p.push(s);navigator.vibrate&&navigator.vibrate(30);l.classList.add('flash');setTimeout(()=>l.classList.remove('flash'),250);const n=l.querySelector('.epc-t b');if(n)n.textContent=p.length;
+    const mo=l.querySelector('.epc-moins');if(mo)mo.disabled=false}});
+document.addEventListener('input',ev=>{const t=ev.target;if(!t.dataset||!t.dataset.epcm||!EPR)return;const v=t.value.replace(/[^\d]/g,'').slice(0,3);if(v!==t.value)t.value=v;
+  const e=P.eleves[t.dataset.epcm];if(!e)return;const x=epDe(e,EPR.sid,true);x.c3=x.c3||{};if(v)x.c3.fp=v;else delete x.c3.fp;epcEnreg()});
