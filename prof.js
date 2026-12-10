@@ -323,9 +323,26 @@ const anneeSco=ms=>{const d=new Date(ms);return d.getFullYear()-((d.getMonth()<7
 function vieilleAnnee(){if(DEMO)return null;const now=anneeSco(Date.now());let old=null;
   Object.values(P.eleves).forEach(e=>Object.values(e.recu||{}).forEach(r=>{if(r&&r.ts){const y=anneeSco(r.ts*1000);if(y<now&&(old==null||y<old))old=y}}));return old}
 function rappelArchive(){const y=vieilleAnnee();return y==null?'':`<section class="card rappel-archive"><h3>Nouvelle année scolaire</h3><p class="small">L’outil contient encore des séances de ${y}-${y+1}. Archive-les avant d’importer les classes de cette année : la sauvegarde est téléchargée, puis l’outil repart à zéro.</p><button class="btn sm pri" data-act="archiver">Archiver ${y}-${y+1} et repartir à zéro</button></section>`}
+/* v1.83 (10/12/2026) : classes tapées par les élèves (« TG06 »…) → rattacher leurs élèves à la classe Pronote où se trouve leur nom.
+   Même fusion que « Fusionner » d'une fiche ; l'ancien nom devient un alias (les prochains QR de ce carnet iront dans la bonne fiche). */
+const nkMots=n=>nk(n).split(' ').filter(Boolean).sort().join(' ');
+function rattachementsDF(){const imp=Object.keys(P.classesL).filter(c=>(P.classesL[c].eleves||[]).length),R={};
+  Object.entries(P.eleves).forEach(([k,e])=>{if(!e.classe||imp.includes(e.classe))return;const m=nkMots(e.full);
+    const cible=imp.find(c=>P.classesL[c].eleves.some(n=>nkMots(n)===m));if(!cible)return;const id=e.classe+'→'+cible;(R[id]=R[id]||{de:e.classe,vers:cible,k:[]}).k.push(k)});return Object.values(R)}
+function fusionDF(src,dst){const S=P.eleves[src],D=P.eleves[dst];if(!S||!D||src===dst)return;
+  Object.keys(S.seances).forEach(sid=>{if(!D.seances[sid]||((S.recu[sid]||{}).ts||0)>((D.recu[sid]||{}).ts||0)){D.seances[sid]=S.seances[sid];D.recu[sid]=S.recu[sid];if(S.groupe[sid])D.groupe[sid]=S.groupe[sid];if(S.coach[sid])D.coach[sid]=S.coach[sid]}});
+  if(!D.sexe)D.sexe=S.sexe;if(!D.vmaManuelle)D.vmaManuelle=S.vmaManuelle;if(S.pc!==undefined&&D.pc===undefined)D.pc=S.pc;
+  if(P.ctrl&&P.ctrl[src]){P.ctrl[dst]=Object.assign({},P.ctrl[src],P.ctrl[dst]||{});delete P.ctrl[src]}
+  if(P.stars&&P.stars[src]){P.stars[dst]=Object.assign({},P.stars[src],P.stars[dst]||{});delete P.stars[src]}
+  P.alias[src]=dst;delete P.eleves[src]}
+function rattacherDF(de,vers){const r=rattachementsDF().find(x=>x.de===de&&x.vers===vers);if(!r)return 0;
+  r.k.forEach(k=>{const e=P.eleves[k];const nom=P.classesL[vers].eleves.find(n=>nkMots(n)===nkMots(e.full));const [d]=eleveDe(vers,nom,P.classesL[vers].cy);fusionDF(k,d)});
+  if(!Object.values(P.eleves).some(e=>e.classe===de)&&P.classesL[de]&&!(P.classesL[de].eleves||[]).length)delete P.classesL[de];
+  return r.k.length}
 function vClasses(){
   const C=Object.keys(P.classesL).sort((a,b)=>a.localeCompare(b,'fr'));
-  return `${window.EPSCours&&P.classe?EPSCours.carteCours('Cours du jour · '+P.classe,[['data-act="qrprep" data-v="'+esc(P.classe)+'"','▦ QR du jour','à afficher en arrivant','btn pri'],['data-act="vue" data-v="appel"','📋 Appel','absents et inaptes','btn'],['data-act="scanner"','📷 Scanner les QR','en fin de cours','btn']]):''}${!C.length?AVT('prof','Bienvenue ! Commence par importer la liste Pronote de ta classe.'):''}${rappelArchive()}${DEMO?'':`<section class="card demo-carte"><h3>👀 Découvrir l’outil (démo)</h3><p class="small muted">Deux classes fictives déjà remplies (Seconde et Terminale) : appel, suivi des séances, fiches élèves, note, pilotage. Rien n’est enregistré et tes vraies données ne sont pas touchées. Idéal pour montrer l’outil à un collègue.</p><div class="row wrap"><button class="btn pri" data-act="demo">Ouvrir la démo</button><a class="btn" href="../demi-fond-eleves/?demo">Démo de l’appli élève</a></div></section>`}
+  const RA=rattachementsDF();
+  return `${RA.length?`<section class="card"><h3>🔗 Classes tapées par les élèves</h3><p class="small">Ces élèves se sont inscrits avec une autre classe que ta liste Pronote. Rattache-les : leurs séances rejoignent leur fiche et la petite classe disparaît.</p>${RA.map(r=>`<p><button type="button" class="btn pri" data-act="rattacher" data-v="${esc(r.de)}" data-cible="${esc(r.vers)}">Rattacher ${r.k.length} élève${r.k.length>1?'s':''} de « ${esc(r.de)} » à ${esc(r.vers)}</button></p>`).join('')}</section>`:''}${window.EPSCours&&P.classe?EPSCours.carteCours('Cours du jour · '+P.classe,[['data-act="qrprep" data-v="'+esc(P.classe)+'"','▦ QR du jour','à afficher en arrivant','btn pri'],['data-act="vue" data-v="appel"','📋 Appel','absents et inaptes','btn'],['data-act="scanner"','📷 Scanner les QR','en fin de cours','btn']]):''}${!C.length?AVT('prof','Bienvenue ! Commence par importer la liste Pronote de ta classe.'):''}${rappelArchive()}${DEMO?'':`<section class="card demo-carte"><h3>👀 Découvrir l’outil (démo)</h3><p class="small muted">Deux classes fictives déjà remplies (Seconde et Terminale) : appel, suivi des séances, fiches élèves, note, pilotage. Rien n’est enregistré et tes vraies données ne sont pas touchées. Idéal pour montrer l’outil à un collègue.</p><div class="row wrap"><button class="btn pri" data-act="demo">Ouvrir la démo</button><a class="btn" href="../demi-fond-eleves/?demo">Démo de l’appli élève</a></div></section>`}
   <section class="card"><h2>Classes</h2><h3>Importer une liste Pronote</h3>
     <p class="small muted">Pronote : liste des élèves → Exporter (xlsx, xls ou csv). Avec une colonne « Classe », plusieurs classes s’importent d’un coup ; une colonne « Sexe » remplit fille/garçon. Tu peux aussi coller la liste (un élève par ligne, « NOM Prénom »).</p>
     <div class="row wrap"><label>Classe ou groupe (rempli : remplace la classe Pronote du fichier, ex. groupe de Terminale)<input id="cl-nom" class="in" placeholder="2nde 3"></label>
@@ -902,6 +919,8 @@ document.addEventListener('click',async ev=>{
     case 'clsuppr':if(!confirm('Retirer la liste de la classe '+v+' ? (Les séances reçues sont gardées.)'))return;delete P.classesL[v];classeParDefaut();break;
     case 'archiver':{if(DEMO)return toast('Pas disponible en démo.');if(!confirm('Télécharger la sauvegarde de l’année puis tout effacer ?'))return;sauvegarder('DF_prof_archive_');
       setTimeout(()=>{if(confirm('La sauvegarde est-elle bien enregistrée ? Effacer maintenant ?')){const cle=P.cle;P=vide();P.cle=cle;sauver();rendre()}},800);return}
+    case 'rattacher':{const b=ev.target.closest('[data-act]');const vers=b.dataset.cible;const r=rattachementsDF().find(x=>x.de===v&&x.vers===vers);if(!r)return;
+      if(!confirm('Rattacher '+r.k.length+' élève(s) de « '+v+' » à '+vers+' ? Leurs séances sont gardées.'))return;const n=rattacherDF(v,vers);toast(n+' élève(s) rattaché(s) à '+vers);break}
     case 'fusionner':{const src=$('#fusion').value,dst=P.eleve;if(!src)return;if(!confirm('Fusionner « '+nomAff(src)+' » dans « '+nomAff(dst)+' » ?'))return;
       const S=P.eleves[src],D=P.eleves[dst];if(S&&D){Object.keys(S.seances).forEach(sid=>{if(!D.seances[sid]||((S.recu[sid]||{}).ts||0)>((D.recu[sid]||{}).ts||0)){D.seances[sid]=S.seances[sid];D.recu[sid]=S.recu[sid];if(S.groupe[sid])D.groupe[sid]=S.groupe[sid];if(S.coach[sid])D.coach[sid]=S.coach[sid]}});
         if(!D.sexe)D.sexe=S.sexe;if(!D.vmaManuelle)D.vmaManuelle=S.vmaManuelle}
