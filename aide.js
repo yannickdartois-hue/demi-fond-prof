@@ -19,6 +19,8 @@ window.EPS_AIDE={appli:'Demi-fond · Outil prof',bouton:false,pied:'Toutes les d
 <li><b>3’</b> : tours + mètres au coup de sifflet → distance et note /4. La mi-course (facultative) donne le point de régularité.</li>
 <li><b>1’30</b> : distance prévue (le projet de l’élève), puis touche la <b>zone d’arrivée</b> → note /4 et zone /3, comme dans l’outil CCF.</li>
 <li><b>Absent</b> / <b>Dispensé</b> sur chaque carte ; <b>Fille</b> / <b>Garçon</b> si le sexe manque (le barème en dépend).</li>
+<li><b>Ordre de passage et 2 groupes</b> : les élèves sont rangés du moins rapide au plus rapide (vitesse sur 3’) ; Groupe 1 = la moitié la moins rapide, Groupe 2 = la plus rapide. ▲ ▼ pour changer l’ordre, touchez le <b>numéro</b> pour choisir sa place, « → Groupe » pour changer de groupe, « Refaire les 2 groupes » pour revenir au rangement par vitesse. Les boutons en haut n’affichent qu’un groupe.</li>
+<li><b>🏁 Mode course</b> (3’) : grand écran, touchez la ligne d’un élève <b>à chaque passage</b> ; tours et mi-course sont comptés, la régularité est calculée d’après les passages.</li>
 <li><b>Résultats</b> : tableau, export CSV, impression. Tes mesures remplacent celles du carnet pour la séance choisie dans l’onglet <b>Note</b> (« mesure prof »).</li></ol>`},
 {t:'📋 Appel',html:`<ol>
 <li>Onglet <b>Appel</b> : tout le monde est présent par défaut. <b>Touche un nom</b> : Absent → Inapte → Inapte partiel → Présent (rouge, orange, jaune). <b>Appui long</b> sur un nom : précisions (retard, oubli de tenue, absence justifiée, oubli d’envoi) et fiche de l’élève. « ✓ Appel terminé » enregistre les présents. Pointillés = statut proposé d’après ce qui est reçu. Absent et inapte sont toujours distincts.</li>
@@ -39,7 +41,7 @@ window.EPS_AIDE={appli:'Demi-fond · Outil prof',bouton:false,pied:'Toutes les d
 <li><b>Classes</b> : importez la liste Pronote (fichier xlsx/csv, ou liste collée « NOM Prénom »). Une colonne « Sexe » remplit fille/garçon.</li><li><b>Toutes les classes d’un coup</b> : le fichier fait par la page « Mes classes » du portail mon-EPS. <b>Élève arrivé en cours d’année</b> : collez « NOM Prénom » avec le nom de la classe → « Ajouter ces élèves ». Classe déjà présente : l’appli demande toujours « Ajouter » ou « Remplacer la liste ». Ensuite, faites rescanner le QR de démarrage.</li>
 <li>Choisissez le <b>niveau</b> (Seconde S1-S8 ou Terminale T1-T9).</li>
 <li>Collez le <b>lien de dépôt du Nuage</b> de la classe (« Demande de fichier – téléversement seulement »). Il n’est jamais montré aux élèves.</li>
-<li>Au premier cours, touchez <span class="bouton">QR de démarrage</span> et affichez-le : chaque binôme le scanne dans l’appli élève.</li>
+<li>Au premier cours, touchez <span class="bouton">QR de démarrage</span>, puis « 📋 Nouveau téléphone ? QR d’inscription », et affichez-le : chaque binôme le scanne dans l’appli élève.</li>
 <li>Installez l’outil sur l’écran d’accueil de l’iPad (Safari → Partager → « Sur l’écran d’accueil ») et faites une <b>sauvegarde</b> après chaque import.</li></ol>`},
 {t:'Les onglets : avant, pendant, après la séance',html:`<ul>
 <li><b>Avant</b> — Classes : listes, niveau, lien du Nuage, QR de démarrage, archivage de fin d’année.</li>
@@ -65,5 +67,6 @@ window.EPS_AIDE={appli:'Demi-fond · Outil prof',bouton:false,pied:'Toutes les d
 {t:'Sauvegarder, changer d’appareil, fin d’année',html:`<ul><li>Recevoir → <span class="bouton">Exporter une sauvegarde</span> : rangez le fichier dans votre espace personnel. « Restaurer » sur l’autre appareil.</li>
 <li>La clé des copies de secours voyage avec la sauvegarde : sans elle, les copies et le déverrouillage ne marchent plus.</li>
 <li>Classes → <span class="bouton">Archiver l’année et repartir à zéro</span> à la fin de l’année.</li></ul>`},
-{t:'Démo pour un collègue',html:`<p>Classes → <span class="bouton">Ouvrir la démo</span>, ou le lien <b>…/demi-fond-prof/?demo</b> : deux classes fictives, rien n’est enregistré, vos vraies données ne sont pas touchées.</p>`}]}
+{t:'Démo pour un collègue',html:`<p>Classes → <span class="bouton">Ouvrir la démo</span>, ou le lien <b>…/demi-fond-prof/?demo</b> : deux classes fictives, rien n’est enregistré, vos vraies données ne sont pas touchées.</p>`},
+{t:'🔗 Classes en trop (Rattacher)',html:`<ul><li>Des élèves ont envoyé leurs séances sous une classe tapée à la main (« TG06 »…) alors qu’ils figurent dans une classe importée de Pronote : la carte <b>Rattacher</b> (onglet Classes) les repère.</li><li>Touchez ${'<span class="bouton">Rattacher</span>'} : leurs séances passent dans la bonne classe, et les envois suivants y vont tout seuls.</li><li>Depuis le 11/12/2026, les élèves ne tapent plus de classe : cela ne concerne que les anciens envois.</li></ul>`}]}
 ]};
