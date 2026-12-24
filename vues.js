@@ -299,19 +299,19 @@ function blockView(b,s,run,d,vma){
      <div class="row wrap"><label>Mi-course 1’30 : tours ${stp(a1+'.mt',d,{min:0,max:9,start:1,chk:CHK.tours})}</label><label>+ plot (m) ${stp(a1+'.mp',d,{step:10,min:0,max:190,start:100,chk:CHK.plot})}</label></div>
      <div class="row wrap"><label>Arrivée 3’ : tours ${stp(a1+'.ft',d,{min:0,max:9,start:num(c.mt)!=null?num(c.mt)*2:2,chk:CHK.tours})}</label><label>+ plot (m) ${stp(a1+'.fp',d,{step:10,min:0,max:190,start:100,chk:CHK.plot})}</label></div>
      ${dd!=null&&CHK.d3(dd)?`<p class="vw">⚠ ${CHK.d3(dd)}</p>`:''}
-     <div class="outs">${out('Distance réalisée',fM(dd),'hi')}${out('Mi-course',fM(h))}${out('2e moitié − 1re',rg==null?'–':(rg>=0?'+':'')+R(rg)+' m '+(rg>=-10?'✓ régulier':'✗'))}${out('Projet',v!=null&&dd!=null?(Math.abs(dd-v)<=10?(vma&&!ambition('c3',Object.assign({},d,{_v:vma}),a1)?'tenu, mais trop prudent : ne compte pas':'✓ tenu'):'✗ écart '+R(dd-v)+' m'):'–')}</div>
+     <div class="outs">${out('Distance réalisée',fM(dd),'hi')}${out('Mi-course',fM(h))}${out('2e moitié − 1re',rg==null?'–':(rg>=0?'+':'')+R(rg)+' m '+(rg>=-5?'✓ régulier':'✗'))}${out('Projet',v!=null&&dd!=null?(Math.abs(dd-v)<=(d.ad?20:10)?(vma&&!ambition('c3',Object.assign({},d,{_v:vma}),a1)?'tenu, mais trop prudent : ne compte pas':'✓ tenu'):'✗ écart '+R(dd-v)+' m'):'–')}</div>
      ${lapChart(c.lt)}</section>`}
   if(ty==='ec2'){const a=c3dist(d.c3),c=c3dist(d.c3b);const e=a!=null&&c!=null?Math.abs(a-c):null;
     return `<section class="card thin">${out('Écart entre les deux 3’ (objectif : 20 m au plus)',e==null?'–':R(e)+' m '+(e<=20?'✓':'✗'),'hi')}</section>`}
   if(ty==='p130'){const p=d[a1]||{};const e=num(p.ec),z=T?zoneT(e):zoneS(e),real=p130real(p);
-    const prev=lastReal(run,s.id);const sug=vma?R(dist(90,vma*1.05)/5)*5:null;const base=prev||(vma?dist(90,vma):null);const mini=base?Math.ceil(AMB*base/5)*5:null;
-    const prud=num(p.proj)!=null&&!ambition('p130',Object.assign({},d,{_v:vma,_ref:prev}),a1);
+    const prev=lastReal(run,s.id),k=p130Pct(s.id),kA=T?P130T:1;const sug=vma?R(dist(90,vma*k)/5)*5:null;const base=prev||(vma?dist(90,vma*kA):null);const mini=base?Math.ceil(AMB*base/5)*5:null;
+    const prud=num(p.proj)!=null&&!ambition('p130',Object.assign({},d,{_v:vma,_ref:prev}),a1,kA);   /* v2.11 : même seuil que l'appli élève et que le calcul */
     return `<section class="card"><h3>${esc(a2)} ${who('CR')}</h3>
      <label>Mon projet de distance (m) ${stp(a1+'.proj',d,{step:5,min:100,max:700,start:prev||sug||300,ph:prev?String(prev):(sug?String(sug):''),chk:CHK.proj})}</label>
-     ${prud?`<p class="vw">⚠ Projet prudent : il ne comptera pas comme tenu. Vise au moins ${mini} m (95 % de ${prev?'ta dernière distance':'ta VMA'}).</p>`:''}${pronoField(s,b,d)}<p class="muted small">Je place mon plot à cette distance <b>avant</b> la ligne d’arrivée.${prev?' Dernière distance réalisée : '+prev+' m.':''}${calcLink({pct:105,mode:'dur',sec:90})}</p>
+     ${prud?`<p class="vw">⚠ Projet prudent : il ne comptera pas comme tenu. Vise au moins ${mini} m (95 % de ${prev?'ta dernière distance':T?'ta distance à 110 % de ta VMA':'ta vitesse sur 3’'}).</p>`:''}${pronoField(s,b,d)}<p class="muted small">Je place mon plot à cette distance <b>avant</b> la ligne d’arrivée.${prev?' Dernière distance réalisée : '+prev+' m.':''}${calcLink({pct:R(k*100),mode:'dur',sec:90})}</p>
      <p class="small"><b>Au coup de sifflet, j’étais :</b></p>${segv(a1+'.sd',d,[['av','avant la ligne'],['ap','après la ligne']])}
      <label>à combien de mètres de la ligne ? ${stp(a1+'.mg',d,{min:0,max:200,start:0,chk:CHK.mg})}</label>
-     <div class="outs">${out('Zone',z?z[1]+(T?' · '+String(z[0]).replace('.',',')+' pt':''):'–','hi')}${out('Distance réalisée',fM(real))}${out('Projet',z?((T?z[0]>=3:z[0]>=2)?(prud?'tenu, mais trop prudent : ne compte pas':'✓ tenu'):'✗'):'–')}</div>
+     <div class="outs">${out('Zone',z?z[1]+(T?' · '+String(z[0]).replace('.',',')+' pt':''):'–','hi')}${out('Distance réalisée',fM(real))}${out('Projet',z&&num(p.proj)==null?'non validé':z?((d.ad?z[0]>=(T?2:1):T?z[0]>=3:z[0]>=2)?(prud?'tenu, mais trop prudent : ne compte pas':'✓ tenu'):'✗'):'–')}</div>
      ${zstrip(T)}</section>`}
   if(ty==='txt')return `<section class="card"><h3>${esc(a2)} ${who('R')}</h3>${txt(a1,d)}</section>`;
   if(ty==='entre'){const e=d[a1]||{};const T=s.id[0]==='t';const q=(k,o)=>segv(a1+'.'+k,d,o);
@@ -386,9 +386,9 @@ function blockView(b,s,run,d,vma){
      <p class="muted small">${pj?`Passage visé au 250 m : <b>${fT(pj/2)}</b> · vitesse ${fV(1800/pj)} km/h.`:'Repère : 2’00 au 500 m = 15 km/h.'}${calcLink({pct:110,mode:'dist',dist:500})}</p>
      <button class="btn live" data-live="c500|${a1}">⏱ Chronométrer en direct</button>
      <div class="row wrap"><label>Passage au 250 m ${tstp(a1+'.ps',d,{min:30,max:150,start:pj?R(pj/2):60,chk:x=>x!=null&&tt&&x>=tt?'le passage doit être plus court que le temps final.':''})}</label><label>Temps final ${tstp(a1+'.t',d,{min:75,max:270,start:pj||130,chk:CHK.t500})}</label></div>
-     <div class="outs">${out('Temps',tt?fT(tt):'–','hi')}${out('Vitesse (1 800 ÷ temps)',tt?fV(1800/tt)+' km/h':'–')}${out('Note /8',tt?String(note500(sx,tt)).replace('.',','):'–')}${out('2e 250 − 1er',ps&&tt?((tt-ps-ps)>=0?'+':'−')+R(Math.abs(tt-ps-ps))+' s':'–')}${out('Projet (± 2 s)',tt!=null&&pj!=null?(Math.abs(tt-pj)<=2?'✓ tenu':'✗ écart '+(tt-pj>0?'+':'−')+R(Math.abs(tt-pj))+' s'):'–')}</div></section>`}
+     <div class="outs">${out('Temps',tt?fT(tt):'–','hi')}${out('Vitesse (1 800 ÷ temps)',tt?fV(1800/tt)+' km/h':'–')}${out('Note /8',tt?String(note500(sx,tt)).replace('.',','):'–')}${out('2e 250 − 1er',ps&&tt?((tt-ps-ps)>=0?'+':'−')+R(Math.abs(tt-ps-ps))+' s':'–')}${out(`Projet (± ${d.ad?4:2} s)`,tt!=null&&pj!=null?(Math.abs(tt-pj)<=(d.ad?4:2)?(vma&&!ambition('c500',Object.assign({},d,{_v:vma}),a1)?'tenu, mais trop prudent : ne compte pas':'✓ tenu'):'✗ écart '+(tt-pj>0?'+':'−')+R(Math.abs(tt-pj))+' s'):'–')}</div></section>`}
   if(ty==='tours'){const tr=d.tr||[];const V0=[8,10,12,14];
-    const rows=[0,1,2,3,4,5].map(i=>{const v=i<4?V0[i]:num(tr[i]&&tr[i].v);const pv=v?tSec(200,v):null;const t=parseT(tr[i]&&tr[i].t);const ok=t!=null&&pv?Math.abs(t-pv)<=2:null;
+    const rows=[0,1,2,3,4,5].map(i=>{const v=i<4?V0[i]:num(tr[i]&&tr[i].v);const pv=v?tSec(200,v):null;const t=parseT(tr[i]&&tr[i].t);const ok=t!=null&&pv?Math.abs(t-R(pv))<=(d.ad?4:2):null;
       return `<div class="srow"><b class="sl">Course ${i+1} ${okb(ok)}</b>${i<4?`<span class="pill">${v} km/h · tour en <b>${fT(pv)}</b></span>`:`<label>Vitesse choisie (km/h) ${stp(`tr.${i}.v`,d,{step:0.5,min:8,max:24,start:i===4?15:16})}</label>${pv?`<span class="pill">tour en <b>${fT(pv)}</b></span>`:''}`}
        <label>Temps réalisé ${tstp(`tr.${i}.t`,d,{min:20,max:120,start:pv?R(pv):60,chk:pv?near(pv,0.2):null})}</label></div>`}).join('');
     return `<section class="card"><h3>1 · Varier les allures et coacher ${who('C')}</h3>${rows}</section>`}
@@ -399,7 +399,7 @@ function blockView(b,s,run,d,vma){
      <p class="muted small">Ces données sont approximatives et évolutives : elles servent à planifier la charge de travail.</p></section>`}
   if(ty==='ser'){const rows=d[a1]||[];
     return `<section class="card"><h3>${esc(a2)} ${who('C')}</h3><p class="muted small">En alternance dans le binôme : la course de l’un est la récupération de l’autre. Temps prévu calculé avec ${s.id[0]==='s'?'ta vitesse sur 3’ (ou ta VMA estimée, quand c’est indiqué)':'ta VMA'}.</p>
-     ${a3.map((r,i)=>{const pv=prevu(r[0],pctRow(r),vma);const t=parseT(rows[i]&&rows[i].tr);const ok=t!=null&&pv?Math.abs(t-pv)<=2:null;
+     ${a3.map((r,i)=>{const pv=prevu(r[0],pctRow(r),vma);const t=parseT(rows[i]&&rows[i].tr);const ok=t!=null&&pv?Math.abs(t-R(pv))<=(d.ad?4:2):null;
       return `<div class="srow"><b class="sl">${r[0]} m à ${r[1]} %${r[3]==='E'?' de ta VMA':''} ${okb(ok)}</b><span class="pill">prévu <b>${pv?fT(pv):'?'}</b>${pv?' (mi-distance '+fT(pv/2)+')':''}${r[2]?' · récup '+r[2]:''}</span>
        <label>Réalisé ${tstp(`${a1}.${i}.tr`,d,{min:10,max:300,start:pv?R(pv):60,chk:pv?near(pv,0.2):null})}</label>${t!=null&&pv?`<span class="small ${ok?'ok':'ko'}">${t-pv>=0?'+':'−'}${R(Math.abs(t-pv))} s</span>`:''}</div>`}).join('')}</section>`}
   if(ty==='ra2'){const c=vma?R(dist(a2,vma*a1/100)/10)*10:null;
@@ -414,7 +414,7 @@ function blockView(b,s,run,d,vma){
      <div class="row wrap"><label class="f1">Thème ${txt('mi.th',d,'ex. ne pas partir trop vite')}</label><label class="f1">Problème vu en T7 ${txt('mi.pb',d,'ex. passage au 250 m 4 s trop rapide')}</label></div>
      ${[0,1].map(i=>`<div class="srow"><b class="sl">Exercice ${i+1}</b><label class="f1">Exercice <input class="in" data-p="mi.x.${i}.e" value="${esc(x[i]&&x[i].e||'')}" placeholder="ex. 250 m"></label><label>Distance / durée <input class="in w" data-p="mi.x.${i}.dd" value="${esc(x[i]&&x[i].dd||'')}"></label><label>% VMA ${stp(`mi.x.${i}.i`,d,{step:5,min:50,max:140,start:100})}</label><label>Récup <input class="in w" data-p="mi.x.${i}.r" value="${esc(x[i]&&x[i].r||'')}" placeholder="2’"></label><label>Répétitions ${stp(`mi.x.${i}.n`,d,{min:1,max:12,start:3})}</label></div>`).join('')}</section>`}
   if(ty==='real8'){const r=d.r8||[];
-    return `<section class="card"><h3>2 · Réalisation ${who('C')}</h3><div class="reps r8">${[0,1,2,3,4,5,6,7].map(i=>{const p=parseT(r[i]&&r[i].p),x=parseT(r[i]&&r[i].r);const ok=p!=null&&x!=null?Math.abs(p-x)<=2:null;
+    return `<section class="card"><h3>2 · Réalisation ${who('C')}</h3><div class="reps r8">${[0,1,2,3,4,5,6,7].map(i=>{const p=parseT(r[i]&&r[i].p),x=parseT(r[i]&&r[i].r);const ok=p!=null&&x!=null?Math.abs(p-x)<=(d.ad?4:2):null;
       return `<div class="rep col"><span>${i+1} ${okb(ok)}</span><label>Prévu ${tstp(`r8.${i}.p`,d,{min:10,max:300,start:i&&parseT(r[i-1]&&r[i-1].p)||60})}</label><label>Réalisé ${tstp(`r8.${i}.r`,d,{min:10,max:300,start:p||60,chk:p?near(p,0.2):null})}</label></div>`}).join('')}</div></section>`}
   if(ty==='pfin'){const f=d.pfin||{};
     return `<section class="card"><h3>3 · Prise d’allure 3 × 100 m et projet final ${who('R')}</h3>

@@ -34,6 +34,7 @@ window.EPS_AIDE={appli:'Demi-fond · Outil prof',bouton:false,pied:'Toutes les d
 <li>Les élèves utilisent leur téléphone : sans verrou, ils pourraient remplir chez eux des séances à l’avance. Le <b>QR du jour</b> l’empêche, sans aucun code à taper.</li>
 <li>Début de cours : Classes → <span class="bouton">QR de démarrage</span>. La séance proposée est la suivante de la dernière ouverte : vérifiez-la, touchez-en une autre si besoin.</li>
 <li>Chaque groupe scanne le QR : la séance s’ouvre sur son téléphone pendant 2 heures. Sans ce QR, l’appli se consulte mais on ne peut rien saisir.</li>
+<li><b>Votre code de secours</b> (« Le QR ne passe pas ? Code du professeur ») part, chiffré, dans <b>tous</b> les QR de classe : QR de démarrage, d’inscription et du jour. Un téléphone qui en a scanné un refuse tout autre code.</li>
 <li>Le QR ne vaut que ce jour-là. Pas d’écran en cours ? <b>▦ QR du jour en grand · 🖨 imprimer</b> : choisissez la date et la séance, imprimez-le d’avance. Aucune connexion nécessaire.</li>
 </ol>`},
 
@@ -59,7 +60,7 @@ window.EPS_AIDE={appli:'Demi-fond · Outil prof',bouton:false,pied:'Toutes les d
 <li><b>Pilotage</b> : séances reçues, projets tenus et effort moyens, groupes de vitesse G1 à G4.</li></ul>`},
 {t:'La note',html:`<ul>
 <li><b>AFL1 /12</b> : calculé depuis l’épreuve (S8 ou T9) et les barèmes du lycée.</li>
-<li><b>AFL2</b> (suggestion) : 2 points sur les projets tenus, le reste sur la préparation (échauffement complet aux épreuves, projets ambitieux, régulation écrite).</li>
+<li><b>AFL2</b> (suggestion) : 2 points sur les projets tenus (un temps est tenu à 2 s du temps prévu affiché, 4 s en pratique adaptée), le reste sur la préparation (échauffement complet aux épreuves, projets ambitieux, régulation écrite).</li>
 <li><b>AFL3</b> (suggestion) : fiabilité du coach d’après vos contrôles, justesse de ses pronostics, avis du coureur. ★ : +0,5 à partir de deux.</li>
 <li><b>Coaching</b> (colonne Coach) : niveau atteint (1 je constate · 2 je le prouve par un chiffre · 3 je fixe un objectif mesurable), objectifs tenus sur ceux vérifiés à la séance suivante, objectifs repris comme projet par le coureur.</li>
 <li>Touchez « ← » pour reprendre une suggestion, ou écrivez votre note. Export CSV dans Exporter.</li></ul>

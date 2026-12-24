@@ -314,7 +314,7 @@ function recusDe(c,L){const o={};sessOf(L.cy||'S').forEach(s=>{const r=[];(L.ele
 function empListe(l){let s=0;(l||[]).join('|').split('').forEach(ch=>{s=(s*31+ch.charCodeAt(0))%2176782336});return (l||[]).length+'.'+s.toString(36)}
 async function qrDemarrage(c,sId,cjForce,svgSeul,complet){const L=P.classesL[c],k=await clePublique();if(sId){P.seance=sId;sauver()}if(!L.cc){L.cc=EPSCode.nouvelleCle();sauver()}
   /* v3.7 : le QR ouvre la séance choisie (onglet Séance ou boutons sous le QR) : une seule séance du jour, la même partout */
-  const sid=cjForce?cjForce.s:seanceCourante(L.cy||'S'),jr=EPSCode.jour(),cj=cjForce||{d:jr,s:String(sid),k:await EPSCode.code(L.cc,c,jr,sid)};
+  const sid=cjForce?cjForce.s:seanceCourante(L.cy||'S'),jr=EPSCode.jour(),cj=cjForce||await EPSCode.cjPour(L.cc,c,jr,sid);   /* v2.11 : le QR de démarrage et le QR d'inscription emportent aussi le code du professeur (empreinte), comme le « QR du jour » : un code inventé (1111) est refusé sur le téléphone de l'élève */
   let q0={a:'DFE',v:1,t:'C',c,y:L.cy||'S',l:L.eleves,u:L.lien||'',k,cc:L.cc,cj,rc:recusDe(c,L),vr:vrDe(c,L,sid)};if(!complet&&window.EPSCours&&EPSCours.leger){q0=EPSCours.leger(q0);if(q0.rc||q0.vr)q0.lh=empListe(L.eleves)}
   const txt=await DFQR.encoder(q0);
   if(svgSeul){try{return DFQR.svgQR(txt)}catch(e){return '<p class="warn">Trop de données pour un seul QR.</p>'}}   /* v2.0 : le QR ouvre toujours la séance en cours (2 h) */
