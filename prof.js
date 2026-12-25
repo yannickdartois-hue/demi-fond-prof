@@ -241,8 +241,15 @@ let _lgTel=matchMedia('(max-width:600px)').matches;addEventListener('resize',()=
 const render=rendre;                                     /* nom attendu par vues.js et le chrono */
 const pasDeClasse=t=>`<section class="card"><h2>${t}</h2><p class="muted">Importe d’abord la liste d’une classe (onglet Classes) ou des séances (onglet Importer).</p></section>`;
 function stripSeances(cy,cur,act){return `<div class="seg">${sessOf(cy).map(s=>`<button class="chip ${cur===s.id?'on':''}" data-act="${act||'seance'}" data-v="${s.id}">${s.n}</button>`).join('')}</div>`}
-function seanceCourante(cy){const L=sessOf(cy);if(P.seance&&L.some(s=>s.id===P.seance))return P.seance;
-  let der=0;eleves().forEach(k=>{const e=P.eleves[k];if(e)L.forEach((s,i)=>{if(e.seances[s.id]&&i>der)der=i})});return P.seance=L[der].id}
+/* 25/12/2026 : séance du jour, la même partout (QR, appel, onglet Séance). Choisie aujourd'hui → elle reste. Sinon : celle dont des
+   saisies datent d'aujourd'hui, ou la SUIVANTE de la dernière séance reçue (avant, le QR proposait encore celle de la semaine passée).
+   Une séance ne compte que si au moins un élève sur cinq l'a envoyée : un QR lu par erreur n'avance pas toute la classe. */
+function seanceCourante(cy){const L=sessOf(cy),j=EPSCode.jour();if(P.seance&&P.seanceD===j&&L.some(s=>s.id===P.seance))return P.seance;
+  const N=L.map(()=>0),D=L.map(()=>'');eleves().forEach(k=>{const e=P.eleves[k];if(e)L.forEach((s,i)=>{if(e.seances[s.id]){N[i]++;const r=e.recu[s.id]||{},d=r.date||(r.ts?EPSCode.jour(new Date(r.ts*1000)):'');if(d>D[i])D[i]=d}})});
+  const mx=Math.max(...N);if(!mx)return L[0].id;let der=0;N.forEach((n,i)=>{if(n*5>=mx)der=i});
+  return L[D[der]<j?Math.min(L.length-1,der+1):der].id}
+/* séance choisie par le prof : gardée pour la journée */
+const choisirSeance=sid=>{P.seance=sid;P.seanceD=EPSCode.jour()};
 
 /* ----- Classes ----- */
 /* « NOM Prénom » → « Prénom NOM » ; les particules en minuscules devant le nom (« de VILLIERS », « van der BERG ») restent avec lui */
@@ -312,9 +319,9 @@ function recusDe(c,L){const o={};sessOf(L.cy||'S').forEach(s=>{const r=[];(L.ele
    Les vitesses (vr) et séances reçues (rc) donnent des rangs dans la liste : lh = empreinte de la liste, pour que l'appli élève
    ne les applique qu'avec la même liste. */
 function empListe(l){let s=0;(l||[]).join('|').split('').forEach(ch=>{s=(s*31+ch.charCodeAt(0))%2176782336});return (l||[]).length+'.'+s.toString(36)}
-async function qrDemarrage(c,sId,cjForce,svgSeul,complet){const L=P.classesL[c],k=await clePublique();if(sId){P.seance=sId;sauver()}if(!L.cc){L.cc=EPSCode.nouvelleCle();sauver()}
+async function qrDemarrage(c,sId,cjForce,svgSeul,complet){const L=P.classesL[c],k=await clePublique();if(sId){choisirSeance(sId);sauver()}if(!L.cc){L.cc=EPSCode.nouvelleCle();sauver()}
   /* v3.7 : le QR ouvre la séance choisie (onglet Séance ou boutons sous le QR) : une seule séance du jour, la même partout */
-  const sid=cjForce?cjForce.s:seanceCourante(L.cy||'S'),jr=EPSCode.jour(),cj=cjForce||await EPSCode.cjPour(L.cc,c,jr,sid);   /* v2.11 : le QR de démarrage et le QR d'inscription emportent aussi le code du professeur (empreinte), comme le « QR du jour » : un code inventé (1111) est refusé sur le téléphone de l'élève */
+  const sid=cjForce?cjForce.s:seanceCourante(L.cy||'S'),jr=EPSCode.jour(),cj=cjForce||await EPSCode.cjPour(L.cc,c,jr,sid);   /* 25/12/2026 : tous les QR de classe (démarrage, inscription) emportent l'empreinte du code du professeur, comme le « QR du jour en grand » : un code inventé (1111) n'ouvre plus la séance sur un téléphone qui en a lu un */
   let q0={a:'DFE',v:1,t:'C',c,y:L.cy||'S',l:L.eleves,u:L.lien||'',k,cc:L.cc,cj,rc:recusDe(c,L),vr:vrDe(c,L,sid)};if(!complet&&window.EPSCours&&EPSCours.leger){q0=EPSCours.leger(q0);if(q0.rc||q0.vr)q0.lh=empListe(L.eleves)}
   const txt=await DFQR.encoder(q0);
   if(svgSeul){try{return DFQR.svgQR(txt)}catch(e){return '<p class="warn">Trop de données pour un seul QR.</p>'}}   /* v2.0 : le QR ouvre toujours la séance en cours (2 h) */
@@ -686,7 +693,7 @@ function vSeance(){if(!P.classe)return pasDeClasse('Séance');const cy=clsCy(P.c
      <td>${d.st?'–':pn?'❤ '+pn:'<span class="muted">aucun</span>'}</td>
      <td>${np.length?`<b>${np.length}</b>${causes.length?'<br><small>'+causes.map(esc).join(', ')+'</small>':''}`:'–'}</td>
      <td class="${bf==null?'':bf?'h3':'h0'}">${bf==null?'–':bf?'✓ fait':'✗ pas fait'}</td>
-     ${plus?`<td>${ec!=null?R(ec)+' m':e5!=null?R(e5)+' s':'–'}</td><td>${cr}/${s.crit.length}</td><td>${bl.rpe!=null&&bl.rpe!==''?'RPE '+esc(bl.rpe)+' · '+chargeOf(d)+' UA':'–'}</td><td>${esc(bl.role||'–')}</td><td class="l small">${esc(bl.nx||'')}</td>
+     ${plus?`<td>${ec!=null?R(ec)+' m':e5!=null?R(e5)+' s':'–'}</td><td>${cr}/${critDe(e,sid,runOf(e)).length}</td><td>${bl.rpe!=null&&bl.rpe!==''?'RPE '+esc(bl.rpe)+' · '+chargeOf(d)+' UA':'–'}</td><td>${esc(bl.role||'–')}</td><td class="l small">${esc(bl.nx||'')}</td>
      ${PT?`<td>${!d.st?`<input class="in w" data-ctrl="${esc(k)}|${sid}" inputmode="decimal" value="${esc(cv)}" placeholder="–" title="${PT[0]==='c500'?'Ton temps mesuré, ex. 2’05':'Ta distance mesurée en m, ex. 650'}">${ct&&ct.err!=null?`<br><small class="${ct.err<=5?'ok':'ko'}">coach ${ct.T?fT(ct.r):R(ct.r)+' m'} · ±${fc(ct.err)} %</small>`:''}`:'–'}</td>`:''}`:''}
      <td class="nowrap"><button class="star ${sr.a2?'on':''}" data-act="star" data-k="${esc(k)}" data-v="${sid}|a2" title="AFL2">★</button> <button class="star ${sr.a3?'on':''}" data-act="star" data-k="${esc(k)}" data-v="${sid}|a3" title="AFL3">★</button></td></tr>`}).join('')}</table></div>
   <p class="small muted"><b>Projets tenus</b> : touche la case pour le détail de la séance (vert : ¾ et plus, orange : moitié, rouge : moins). <b>Échauffement</b> : parties faites sur ${WARM_EX.length}. <b>Pouls</b> : prises notées dans la séance. <b>Passés</b> : exercices non réalisés et leur cause. ${PT?'<b>Contrôle prof</b> (dans « Plus de colonnes ») : mesure toi-même une course ; l’écart avec la mesure du coach sert à l’AFL3. ':''}★ = ton observation pour l’AFL2 (1re) et l’AFL3 (2e), reprise dans l’onglet Note.</p></section>`}
@@ -728,7 +735,7 @@ function vFiche(){const k=P.eleve,e=P.eleves[k];if(!e){P.vue='eleves';return vEl
      <td class="${ech?ech.n>=ech.N?'h3':ech.n?'h1':'h0':''}">${ech?ech.n+' / '+ech.N:'–'}</td>
      <td class="${bf==null?'':bf?'h3':'h0'}">${bf==null?'–':bf?'✓':'✗'}</td>
      <td class="small l">${(e.groupe[s.id]||[]).map(x=>esc(prenomDe(x))).join(', ')}${e.coach[s.id]?'<br>coach '+esc(prenomDe(e.coach[s.id].n))+(e.coach[s.id].rep?' (remplaçant)':''):''}</td>
-     <td class="small l">${esc(bl.reu||'')}${bl.con?'<br><i>conseil :</i> '+esc(bl.con):''}</td>
+     <td class="small l">${esc(bl.reu||'')}${bl.con?'<br><i>conseil :</i> '+esc(entier(bl.con)):''}</td>
      <td class="small">${r?(r.src==='qr'?'QR':'en ligne')+'<br>'+esc(dateFr(r.date)):'–'}</td></tr>`};
   return `<div class="row wrap"><button class="btn sm" data-act="vue" data-v="eleves">← Élèves</button><button class="btn sm" data-act="imprimer">Imprimer la fiche</button></div>
   <section class="card fiche"><div class="fhead ${cy==='T'?'t':'s'}"><h2>${nm(e)}</h2><span>${esc(e.classe)} · ${CYC[cy].label}${mar?' · 🚶 parcours marche':''} · ${e.sexe==='F'?'fille':e.sexe==='G'?'garçon':'sexe ?'}</span></div>
@@ -750,6 +757,14 @@ function vFiche(){const k=P.eleve,e=P.eleves[k];if(!e){P.vue='eleves';return vEl
 async function qrReprise(k){const e=P.eleves[k];const se={};Object.entries(e.seances).forEach(([sid,d])=>{if(hasData(d))se[sid]=d});
   const txt=await DFQR.encoder({a:'DFE',v:1,t:'T',c:e.classe,y:e.cy,e:e.full,x:e.sexe||'',vm:e.vmaManuelle||'',se});
   qrPlein(esc(e.full)+' · reprise','Appli élève : Groupe → « Scanner le QR de l’élève »',morceaux(txt))}
+/* 25/12/2026 : critères tels que l'élève les a cochés (« Coach a vu ») : phrases du coach depuis le 20/11/2026, critères de la séance avant */
+function critDe(e,sid,run){const s=sessFor(run,sid),M=isM(run),dt=((e&&e.recu||{})[sid]||{}).date||'';if((dt&&dt<'2026-11-20')||(M&&SBYM_OLD[sid]===s))return s.crit;
+  const F=run&&run.sexe==='F',gn=x=>F?x.replace(/\bseul\b/g,'seule').replace(/\bactif\b/g,'active').replace(/\bassis\b/g,'assise'):x;return ((M?OBS_M:OBS_C)[sid]||s.crit).map(gn)}
+/* texte coupé à 40 caractères pour tenir dans le QR → phrase entière de la liste proposée à l'élève */
+const PHRASES=[].concat(...Object.values(CONSEILS),CONSEILS_GEN),entier=x=>{const t=String(x||'');return t.length===40&&PHRASES.find(y=>y.slice(0,40)===t)||t};
+const PF_TXT={T:{d1:'1er 500 m : départ trop rapide',d2:'2e 500 m : chute',z:'1’30 hors zone'},S:{dep:'départ du 3’ trop rapide',zone:'1’30 hors zone',chute:'chute de vitesse'},M:{dep:'1000 m : départ trop rapide',chute:'1000 m : ralentit à la fin',proj:'3’ : projet mal annoncé',tech:'court par moments'}};
+const tx=x=>{const t=parseT(x);return t==null?'–':fT(t)};   /* « 2,10 », « 130 », « 2’10 » → 2’10 */
+const nomSerie=a=>{const D=a.map(r=>r[0]);return D.every(x=>x===D[0])?`${D.length} × ${D[0]} m`:D.join('-')+' m'};
 const mini=(H,rows)=>rows.length?`<table class="mini"><tr>${H.map(h=>`<th>${h}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</table>`:'–';
 function detail(k,sid){const e=P.eleves[k];const d=e.seances[sid];const run=runOf(e);const s=sessFor(run,sid);const T=sid[0]==='t';
   const [t,n]=tenR(run,sid);const a=s.eval?aflOf(run,d,T?'T':'S'):null;const bl=d.bl||{};const L=[];const vma=vmaOf(run,sid);const f=x=>esc(x==null||x===''?'–':x);
@@ -770,13 +785,14 @@ function detail(k,sid){const e=P.eleves[k];const d=e.seances[sid];const run=runO
   if(d.m130)L.push(['1’30 mesuré',fM(tp(d.m130.t,d.m130.p))]);
   ['c3','c3b'].forEach(c=>{if(d[c])L.push([c==='c3b'?'3’ n°2':'3’','visé '+f(d[c].v)+' · réalisé '+fM(c3dist(d[c]))+' · 2e−1re '+(c3reg(d[c])==null?'–':R(c3reg(d[c]))+' m')+(d[c].lt?' · tours '+d[c].lt.map(fT).join(' '):'')])});
   ['p','p2'].forEach(pk=>{if(d[pk]){const z=T?zoneT(num(d[pk].ec)):zoneS(num(d[pk].ec));L.push(['1’30 projet','projet '+f(d[pk].proj)+' m · réalisé '+fM(p130real(d[pk]))+' · '+(z?z[1]:'–')])}});
-  if(d.rlv||d.rlt)L.push(['Relais 5 km','visé '+f(d.rlv)+' · réalisé '+f(d.rlt)]);
-  ['r1','e1','e2'].forEach(c=>{if(d[c])L.push([c==='r1'?'500 m':'500 m '+c.toUpperCase().replace('E','C'),'visé '+f(d[c].tp)+' · passage 250 '+f(d[c].ps)+' · temps '+f(d[c].t)])});
+  if(d.rlv||d.rlt)L.push(['Relais 5 km','visé '+tx(d.rlv)+' · réalisé '+tx(d.rlt)]);
+  if(!isM(run))[['r1','500 m'],['k1','500 m n°1'],['k2','500 m n°2'],['e1','500 m C1'],['e2','500 m C2']].forEach(([c,l])=>{if(d[c]&&filled(d[c]))L.push([l,'visé '+tx(d[c].tp)+' · passage 250 '+tx(d[c].ps)+' · temps <b>'+tx(d[c].t)+'</b>'])});
   if(d.tr)L.push(['Allures au tour',d.tr.map((r,i)=>r?((i<4?[8,10,12,14][i]:r.v||'?')+' → '+(r.t||'·')):'·').join(' · ')]);
   if(d.ts)L.push(['Test 36"/24"',d.ts.map(x=>x||'·').join(' ')+' → VMA '+fV(testVma(d.ts))]);if(d.rt)L.push(['Re-test 36"/24"',d.rt.map(x=>x||'·').join(' ')+' → VMA '+fV(testVma(d.rt))]);
-  if(d.s)L.push(['Série (réalisé)',d.s.map(r=>r&&r.tr||'·').join(' · ')]);if(d.c112)L.push(['1’12 : coupelles',d.c112.map(x=>x||'·').join(' · ')]);
+  s.blocks.map(bk).filter(b=>b[0]==='ser'&&filled(d[b[1]])).forEach(b=>L.push([nomSerie(b[3]),b[3].map((r,i)=>{const t=(d[b[1]][i]||{}).tr;return t?tx(t):'·'}).join(' · ')]));
+  if(d.s&&!s.blocks.some(b=>bk(b)[0]==='ser'&&bk(b)[1]==='s'))L.push(['Série (réalisé)',d.s.map(r=>r&&r.tr||'·').join(' · ')]);if(d.c112)L.push(['1’12 : coupelles',d.c112.map(x=>x||'·').join(' · ')]);
   if(d.at)L.push(['Atelier '+f(d.at.ch),(d.at.r||[]).map(x=>x==='ok'?'✓':x==='ko'?'✗':'·').join(' ')]);
-  if(d.pf)L.push(['Point faible',esc(d.pf.join(', '))+(d.pfw?' · '+esc(d.pfw):'')]);
+  if(d.pf)L.push(['Point faible',d.pf.map(x=>esc((PF_TXT[isM(run)?'M':T?'T':'S']||{})[x]||x)).join(', ')+(d.pfw?' · '+esc(d.pfw):'')]);
   if(d.rep)L.push(['Répartition AFL2/AFL3',esc(d.rep)+(d.repw?' · '+esc(d.repw):'')]);
   if(d.mi)L.push(['Ma séance',f(d.mi.th)+' · '+f(d.mi.pb)+'<br>'+((d.mi.x||[]).filter(Boolean).map(x=>[x.e,x.dd,x.i&&x.i+' %',x.r,x.n&&'×'+x.n].filter(Boolean).map(esc).join(' ')).join('<br>'))]);
   if(d.r8)L.push(['Réalisation',d.r8.map(r=>r?(r.p||'·')+'/'+(r.r||'·'):'·').join(' · ')]);
@@ -792,13 +808,13 @@ function detail(k,sid){const e=P.eleves[k];const d=e.seances[sid];const run=runO
   if(d.vj)L.unshift(['VMA du jour','⚠ modifiée par l’élève : '+esc(d.vj)+' km/h (mesurée : '+fV(vma)+')'+(vjOf(d)==null?' · <b>valeur impossible, ignorée</b> : calculs faits avec la VMA mesurée':'')]);if(d.cx)L.unshift(['Coach remplaçant',esc(d.cx.n)+' · '+esc(WHY_TXT[d.cx.why]||'')]);
   const B=[],rw=(t,v)=>B.push(`<tr><th>${t}</th><td>${v}</td></tr>`),bf=d.st==='abs'?null:bilanFait(s,d);
   if(!d.st||d.st==='bl'){
-    if((bl.cr||[]).some(Boolean)||bf)rw('Coach a vu',s.crit.map((c,i)=>(bl.cr&&bl.cr[i]?'☑ ':'☐ ')+esc(c)).join('<br>'));
+    if((bl.cr||[]).some(Boolean)||bf)rw('Coach a vu',critDe(e,sid,run).map((c,i)=>(bl.cr&&bl.cr[i]?'☑ ':'☐ ')+esc(c)).join('<br>'));
     if(bf===false&&!filled(bl.reu)&&!filled(bl.con)&&!filled(bl.nx)&&!filled(bl.rpe))rw('Bilan','<b class="ko">pas fait</b>');
-    if(filled(bl.reu))rw('Réussite',esc(bl.reu));if(filled(bl.con))rw('Conseil du coach',esc(bl.con));
+    if(filled(bl.reu))rw('Réussite',esc(bl.reu));if(filled(bl.con))rw('Conseil du coach',esc(entier(bl.con)));
     if(filled(bl.rpe))rw('Effort · charge','RPE '+esc(bl.rpe)+' · '+chargeOf(d)+' UA'+(bl.fc?' · '+esc(bl.fc)+' bpm'+(num(bl.fcr)!=null?' · récup 1 min '+esc(bl.fcr):''):''));
     if(filled(bl.pr)||filled(bl.aide))rw('Coach',[filled(bl.pr)?'pronostic '+esc(bl.pr)+(pronoErr(s,d)!=null?' (±'+R(pronoErr(s,d))+' %)':''):'',bl.aide==='1'?'conseil utile : oui':bl.aide==='0'?'conseil utile : non':''].filter(Boolean).join(' · '));
     if(filled(bl.role))rw('Rôle',esc(bl.role));if(filled(bl.nx))rw('La prochaine fois',esc(bl.nx));}
-  modal(`<h2>${esc(e.full)} · ${s.n}</h2><p class="muted small">VMA ${fV(vma)} km/h · projets tenus ${n?t+'/'+n:'–'}${a&&a.tot!=null?' · AFL1 '+a.tot+'/12':''}</p>
+  modal(`<h2>${esc(e.full)} · ${s.n}</h2><p class="muted small">VMA ${fV(vma)} km/h · projets tenus ${n?t+'/'+n:'–'}${a&&a.tot!=null?' · AFL1 '+String(a.tot).replace('.',',')+'/12':''}</p>
    <table class="tt l">${L.map(l=>`<tr><th>${l[0]}</th><td>${l[1]}</td></tr>`).join('')}
    ${B.join('')}</table><div class="row wrap"><button class="btn" data-act="closem">Fermer</button></div>`)}
 /* ----- Note ----- */
@@ -894,7 +910,7 @@ document.addEventListener('click',async ev=>{
   if(b.dataset.chp!==undefined){const p=CPRE[+b.dataset.chp];Object.assign(CH,{w:p[1],r:p[2],n:p[3],mid:p[4]});return rendre()}
   switch(a){
     case 'vue':P.vue=v;if(v!=='fiche')P.eleve=null;break;
-    case 'seance':P.seance=v;break;
+    case 'seance':choisirSeance(v);break;
     case 'apseance':P.apS={s:v,d:apJour(),c:P.classe};break;
     case 'fiche':P.eleve=k;P.vue='fiche';window.scrollTo(0,0);break;
     case 'det':return detail(k,v);

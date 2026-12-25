@@ -552,7 +552,7 @@ function progView(){
   return `<section class="card"><h2>Ma progression</h2>${b.runners.map(r=>{let TT=0,NN=0;const pct=[],c3v=[],pj=[],pr=[],t5=[];
    const rows=L.map(s=>{const d=r.seances&&r.seances[s.id];const [t,n]=tenR(r,s.id);TT+=t;NN+=n;pct.push(n?t/n:null);const p=d&&(d.p);const z=p?(T?zoneT(num(p.ec)):zoneS(num(p.ec))):null;
      pj.push(p&&num(p.proj)!=null?num(p.proj):null);pr.push(p130real(p));
-     if(T){const ts=d?[d.r1,d.e1,d.e2].map(c=>c&&parseT(c.t)).filter(x=>x!=null):[];const best=ts.length?Math.min(...ts):null;t5.push(best);
+     if(T){const ts=d?[d.r1,d.k1,d.k2,d.e1,d.e2].map(c=>c&&parseT(c.t)).filter(x=>x!=null):[];const best=ts.length?Math.min(...ts):null;t5.push(best);
        return `<tr><th>${s.n}</th><td>${best?fT(best):'–'}</td><td>${p&&p.proj?esc(p.proj)+' m':'–'}</td><td>${fM(p130real(p))}</td><td>${z?z[1].replace(/ \(.*\)/,''):'–'}</td><td>${n?t+'/'+n:'–'}</td></tr>`}
      const c=d&&d.c3?c3dist(d.c3):null;c3v.push(c);
      return `<tr><th>${s.n}</th><td>${fM(c)}</td><td>${p&&p.proj?esc(p.proj)+' m':'–'}</td><td>${fM(p130real(p))}</td><td>${z?z[1]:'–'}</td><td>${n?t+'/'+n:'–'}</td></tr>`}).join('');
