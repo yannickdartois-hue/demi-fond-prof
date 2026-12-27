@@ -7,15 +7,15 @@
 const AVT=(n,b,c)=>window.EPSAvatar?EPSAvatar(n,b,c):'';
 
 'use strict';
-const APP_VERSION='v1.0 · 07/12/2026';
 const CLEP='dfp-v1';
 const $=s=>document.querySelector(s);
 const nk=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const dateFr=d=>{try{return d?new Date(d).toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'}):''}catch(e){return ''}};
 function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),3000)}
-function modal(html){$('#modal-body').innerHTML=icons(html);$('#modal').classList.add('on')}
-function closeModal(){$('#modal').classList.remove('on');if(RQ.h){clearInterval(RQ.h);RQ.h=null}}
+let SX_SUITE=null;   /* ce qui attend la réponse à « fille ou garçon ? » (demanderSexe) ; oublié si la fenêtre se ferme */
+function modal(html){SX_SUITE=null;$('#modal-body').innerHTML=icons(html);$('#modal').classList.add('on')}
+function closeModal(){SX_SUITE=null;$('#modal').classList.remove('on');if(RQ.h){clearInterval(RQ.h);RQ.h=null}}
 let AC=null;
 /* v3.23 : son débloqué au toucher (iPad/iPhone refusent le son déclenché sans geste), signal fort quand un QR en plusieurs parties est complet */
 function sonPret(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();const b=AC.createBuffer(1,1,22050),s=AC.createBufferSource();s.buffer=b;s.connect(AC.destination);s.start(0)}catch(e){}}
@@ -44,12 +44,14 @@ function eleveDe(classe,full,cy){const k=cleEleve(classe,full);let e=P.eleves[k]
   return [k,e]}
 
 /* ---------- Import ---------- */
+/* 27/12/2026 : fille ou garçon vient d'être indiqué. Une note figée avant l'était avec le barème garçon : elle est recalculée. */
+const poserSexe=(e,v)=>{if(!v)return;if(!e.sexe)delete e.fige;e.sexe=v};
 /* r = {classe,cy,eleve,sexe,seance,date,ts,src,groupe,coach,coachRemplacant,vmaManuelle,d} */
 function ajouterSeance(r){
   if(!r.eleve||!SBY[r.seance])throw new Error('séance incomplète');
   const [k,e]=eleveDe(r.classe,r.eleve,r.cy);const old=e.recu[r.seance];
   if(old&&(old.ts||0)>=(r.ts||0)&&r.ts)return [k,'déjà à jour'];
-  e.cy=r.cy||e.cy;if(r.sexe)e.sexe=r.sexe;if(r.pc!==undefined)e.pc=r.pc||'';if(r.vmaManuelle)e.vmaManuelle=r.vmaManuelle;
+  e.cy=r.cy||e.cy;poserSexe(e,r.sexe);if(r.pc!==undefined)e.pc=r.pc||'';if(r.vmaManuelle)e.vmaManuelle=r.vmaManuelle;
   /* v2.1 : même séance reçue depuis un autre groupe (élève inscrit dans 2 carnets) → on le signale */
   const gk=x=>(x||[]).map(n=>nk(n)).sort().join('+'),ga=e.groupe&&e.groupe[r.seance];
   if(old&&ga&&ga.length&&r.groupe&&r.groupe.length&&gk(ga)!==gk(r.groupe)){e.conflit=e.conflit||{};e.conflit[r.seance]={a:ga,b:r.groupe,t:Date.now()};
@@ -295,7 +297,7 @@ async function importerListe(files,texte,classeDefaut,cy){
   if(mode==='ajout')C.forEach(c=>fusionListe(tout[c],avant[c]));
   C.forEach(c=>{const old=P.classesL[c]||{lien:'',cy:cy||(/^t/i.test(c)?'T':'S')};const L=[...tout[c].keys()].sort((a,b)=>nomDe(a).localeCompare(nomDe(b),'fr')||a.localeCompare(b,'fr'));
     P.classesL[c]={eleves:L,lien:old.lien||'',cy:cy||old.cy||'S'};
-    tout[c].forEach((sx,n)=>{const s=String(sx||'').trim().toUpperCase();if(!s)return;const [k,e]=eleveDe(c,n,P.classesL[c].cy);if(!e.sexe)e.sexe=/^F/.test(s)?'F':/^(M|G|H)/.test(s)?'G':''})});
+    tout[c].forEach((sx,n)=>{const s=String(sx||'').trim().toUpperCase();if(!s)return;const [k,e]=eleveDe(c,n,P.classesL[c].cy);if(!e.sexe)poserSexe(e,/^F/.test(s)?'F':/^(M|G|H)/.test(s)?'G':'')})});
   journal('Listes importées : '+C.map(c=>c+' ('+tout[c].size+')').join(', '));if(mode==='ajout'){const r=C.map(c=>{const ka=new Set(avant[c].map(cleNomL)),nv=[...tout[c].keys()].filter(n=>!ka.has(cleNomL(n)));return c+' : '+(nv.length?'+'+nv.length+' ('+nv.join(', ')+')':'aucun nouveau nom')+' → '+tout[c].size+' élèves'});setTimeout(()=>alert('Élèves ajoutés\n'+r.join('\n')+'\n\nPense à refaire scanner le QR de démarrage aux groupes de cette classe.'),50)}P.classe=C[0];sauver();rendre();
 }
 const b64u=u=>{let x='';new Uint8Array(u).forEach(c=>x+=String.fromCharCode(c));return btoa(x).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
@@ -344,7 +346,7 @@ function rattachementsDF(){const imp=Object.keys(P.classesL).filter(c=>(P.classe
     const cible=imp.find(c=>P.classesL[c].eleves.some(n=>nkMots(n)===m));if(!cible)return;const id=e.classe+'→'+cible;(R[id]=R[id]||{de:e.classe,vers:cible,k:[]}).k.push(k)});return Object.values(R)}
 function fusionDF(src,dst){const S=P.eleves[src],D=P.eleves[dst];if(!S||!D||src===dst)return;
   Object.keys(S.seances).forEach(sid=>{if(!D.seances[sid]||((S.recu[sid]||{}).ts||0)>((D.recu[sid]||{}).ts||0)){D.seances[sid]=S.seances[sid];D.recu[sid]=S.recu[sid];if(S.groupe[sid])D.groupe[sid]=S.groupe[sid];if(S.coach[sid])D.coach[sid]=S.coach[sid]}});
-  if(!D.sexe)D.sexe=S.sexe;if(!D.vmaManuelle)D.vmaManuelle=S.vmaManuelle;if(S.pc!==undefined&&D.pc===undefined)D.pc=S.pc;
+  if(!D.sexe)poserSexe(D,S.sexe);if(!D.vmaManuelle)D.vmaManuelle=S.vmaManuelle;if(S.pc!==undefined&&D.pc===undefined)D.pc=S.pc;
   if(P.ctrl&&P.ctrl[src]){P.ctrl[dst]=Object.assign({},P.ctrl[src],P.ctrl[dst]||{});delete P.ctrl[src]}
   if(P.stars&&P.stars[src]){P.stars[dst]=Object.assign({},P.stars[src],P.stars[dst]||{});delete P.stars[src]}
   P.alias[src]=dst;delete P.eleves[src]}
@@ -369,7 +371,7 @@ function vClasses(){
     ${window.EPSCours&&EPSCours.pronoteResume?EPSCours.pronoteResume(c):''}<details><summary class="small">Voir la liste</summary><ol class="small">${L.eleves.map(n=>`<li>${esc(n)}${window.EPSCours&&EPSCours.pronoteTag?EPSCours.pronoteTag(c,n):''}</li>`).join('')}</ol></details></section>`}).join('')+`<p class="small muted">Le QR contient la liste, le niveau, le lien et ta clé de copie de secours. Si tu changes la liste ou le lien, les groupes rescannent le nouveau QR (Groupe → Nouvelle liste de classe).</p>`:''}
 <section class="card"><h3>🔑 Un groupe a oublié son code</h3><ol class="small"><li>Le groupe touche « Code oublié ? » : un QR s’affiche.</li><li>Ici : <b>Recevoir → Scanner les QR codes</b> → ce QR (sur la tablette, en photo ou imprimé). <b>Le code s’affiche en grand</b> : dites-le au groupe.</li><li>Carnet ancien, pas rouvert depuis la mise à jour : un QR de déverrouillage s’affiche à la place ; le groupe le scanne et choisit un nouveau code. Rien n’est perdu.</li></ol><p class="small muted">Tablette qui n’avait jamais scanné le QR de démarrage : nouveau groupe, puis <b>Élèves</b> → fiche → « QR de reprise » pour chaque élève.</p></section>
   <section class="card"><h3>Fin d’année</h3><p class="small muted">Télécharge une sauvegarde complète, puis vide l’outil pour la rentrée suivante.</p><button class="btn sm ghost" data-act="archiver">Archiver l’année et repartir à zéro</button></section>
-  <p class="ver">Demi-fond · outil prof ${APP_VERSION} · lien de démonstration pour un collègue : <b>${esc(location.origin+location.pathname)}?demo</b></p>`;
+  <p class="ver">Demi-fond · outil prof · lien de démonstration pour un collègue : <b>${esc(location.origin+location.pathname)}?demo</b></p>`;
 }
 /* ----- Importer ----- */
 function vImport(){const n=Object.values(P.eleves).reduce((s,e)=>s+Object.keys(e.seances).length,0);
@@ -412,7 +414,7 @@ function migrerProf(){const o=ancienPDB();if(!o)return;let n=0;
   Object.entries(o.students).forEach(([ok,st])=>{const full=((st.prenom||'')+' '+String(st.nom||'').toUpperCase()).trim();if(!full||!st.classe)return;
     Object.entries(st.seances||{}).forEach(([sid,d])=>{if(!SBY[sid])return;const ts=Math.round(((st.recu||{})[sid]||Date.now())/1000);
       try{ajouterSeance({classe:st.classe,cy:st.cy||cyOfSid(sid),eleve:full,sexe:st.sexe,seance:sid,date:new Date(ts*1000).toISOString().slice(0,10),ts,src:'qr',vmaManuelle:st.vmaManuelle,d});n++}catch(e){}});
-    const [k,e]=eleveDe(st.classe,full,st.cy);if(st.afl2&&!e.afl2)e.afl2=st.afl2;if(st.afl3&&!e.afl3)e.afl3=st.afl3;if(st.sexe&&!e.sexe)e.sexe=st.sexe;
+    const [k,e]=eleveDe(st.classe,full,st.cy);if(st.afl2&&!e.afl2)e.afl2=st.afl2;if(st.afl3&&!e.afl3)e.afl3=st.afl3;if(!e.sexe)poserSexe(e,st.sexe);
     if(o.stars&&o.stars[ok])P.stars[k]=Object.assign({},o.stars[ok],P.stars[k]||{})});
   P.migre=Date.now();journal('Ancien carnet importé : '+n+' séance(s)');classeParDefaut();sauver();rendre()}
 /* ----- Appel ----- */
@@ -754,7 +756,7 @@ function vFiche(){const k=P.eleve,e=P.eleves[k];if(!e){P.vue='eleves';return vEl
    <h3>QR de reprise</h3><p class="small muted">Tablette perdue, code oublié, changement de groupe sans l’ancienne tablette : ce QR rend à l’élève toutes les séances que tu as reçues. Dans son groupe : Groupe → « Scanner le QR de l’élève ».</p><button class="btn pri" data-act="reprise" data-k="${esc(k)}">Afficher le QR de reprise</button>
    ${autres.length?`<h3>Même élève sous un autre nom ?</h3><p class="small muted">Si ${esc(e.full)} apparaît aussi avec une faute de frappe, fusionne les deux.</p>
     <div class="row wrap"><select id="fusion" class="in sel"><option value="">— Choisir —</option>${autres.map(a=>`<option value="${esc(a)}">${esc(nomAff(a))}</option>`).join('')}</select><button class="btn sm" data-act="fusionner">Fusionner dans ${esc(e.prenom)}</button></div>`:''}</details></section>`}
-async function qrReprise(k){const e=P.eleves[k];const se={};Object.entries(e.seances).forEach(([sid,d])=>{if(hasData(d))se[sid]=d});
+async function qrReprise(k){const e=P.eleves[k];if(!e.sexe)return demanderSexe(k,()=>qrReprise(k));const se={};Object.entries(e.seances).forEach(([sid,d])=>{if(hasData(d))se[sid]=d});
   const txt=await DFQR.encoder({a:'DFE',v:1,t:'T',c:e.classe,y:e.cy,e:e.full,x:e.sexe||'',vm:e.vmaManuelle||'',se});
   qrPlein(esc(e.full)+' · reprise','Appli élève : Groupe → « Scanner le QR de l’élève »',morceaux(txt))}
 /* 25/12/2026 : critères tels que l'élève les a cochés (« Coach a vu ») : phrases du coach depuis le 20/11/2026, critères de la séance avant */
@@ -792,7 +794,7 @@ function detail(k,sid){const e=P.eleves[k];const d=e.seances[sid];const run=runO
   s.blocks.map(bk).filter(b=>b[0]==='ser'&&filled(d[b[1]])).forEach(b=>L.push([nomSerie(b[3]),b[3].map((r,i)=>{const t=(d[b[1]][i]||{}).tr;return t?tx(t):'·'}).join(' · ')]));
   if(d.s&&!s.blocks.some(b=>bk(b)[0]==='ser'&&bk(b)[1]==='s'))L.push(['Série (réalisé)',d.s.map(r=>r&&r.tr||'·').join(' · ')]);if(d.c112)L.push(['1’12 : coupelles',d.c112.map(x=>x||'·').join(' · ')]);
   if(d.at)L.push(['Atelier '+f(d.at.ch),(d.at.r||[]).map(x=>x==='ok'?'✓':x==='ko'?'✗':'·').join(' ')]);
-  if(a&&!a.marche&&T)L.push(['Note de course (AFL1)',(a.perf!=null?`performance <b>${fc(a.perf)}</b>/6 : C1 ${fc(a.n1)} · C2 ${fc(a.n2)} · 1’30 ${fc(a.n3)}`:'performance : il manque une course')+'<br>'+(a.ind!=null?`indice technique <b>${fc(a.ind)}</b>/6 : arrivée du 1’30 ${fc(a.m1)} · temps visés ${fc(a.m2)} (écart moyen ${fc(a.ec)} s)`:'indice technique : –')+sansTxt(a)]);
+  if(a&&!a.marche&&T)L.push(['Note de course (AFL1)',(a.perf!=null?`performance <b>${fc(a.perf)}</b>/6 : C1 ${fc(a.n1)} · C2 ${fc(a.n2)} · 1’30 ${fc(a.n3)}`:a.sx?'performance : <span class="warn">fille ou garçon ?</span>':'performance : il manque une course')+'<br>'+(a.ind!=null?`indice technique <b>${fc(a.ind)}</b>/6 : arrivée du 1’30 ${fc(a.m1)} · temps visés ${fc(a.m2)} (écart moyen ${fc(a.ec)} s)`:'indice technique : –')+sansTxt(a)]);
   if(d.pf)L.push(['Point faible',d.pf.map(x=>esc((PF_TXT[isM(run)?'M':T?'T':'S']||{})[x]||x)).join(', ')+(d.pfw?' · '+esc(d.pfw):'')]);
   if(d.rep)L.push(['Répartition AFL2/AFL3',esc(d.rep)+(d.repw?' · '+esc(d.repw):'')]);
   if(d.mi)L.push(['Ma séance',f(d.mi.th)+' · '+f(d.mi.pb)+'<br>'+((d.mi.x||[]).filter(Boolean).map(x=>[x.e,x.dd,x.i&&x.i+' %',x.r,x.n&&'×'+x.n].filter(Boolean).map(esc).join(' ')).join('<br>'))]);
@@ -815,7 +817,7 @@ function detail(k,sid){const e=P.eleves[k];const d=e.seances[sid];const run=runO
     if(filled(bl.rpe))rw('Effort · charge','RPE '+esc(bl.rpe)+' · '+chargeOf(d)+' UA'+(bl.fc?' · '+esc(bl.fc)+' bpm'+(num(bl.fcr)!=null?' · récup 1 min '+esc(bl.fcr):''):''));
     if(filled(bl.pr)||filled(bl.aide))rw('Coach',[filled(bl.pr)?'pronostic '+esc(bl.pr)+(pronoErr(s,d)!=null?' (±'+R(pronoErr(s,d))+' %)':''):'',bl.aide==='1'?'conseil utile : oui':bl.aide==='0'?'conseil utile : non':''].filter(Boolean).join(' · '));
     if(filled(bl.role))rw('Rôle',esc(bl.role));if(filled(bl.nx))rw('La prochaine fois',esc(bl.nx));}
-  modal(`<h2>${esc(e.full)} · ${s.n}</h2><p class="muted small">VMA ${fV(vma)} km/h · projets tenus ${n?t+'/'+n:'–'}${a&&a.tot!=null?' · AFL1 '+String(a.tot).replace('.',',')+'/12':''}</p>
+  modal(`<h2>${esc(e.full)} · ${s.n}</h2><p class="muted small">VMA ${fV(vma)} km/h · projets tenus ${n?t+'/'+n:'–'}${a&&a.tot!=null?' · AFL1 '+String(a.tot).replace('.',',')+'/12':a&&a.sx?' · <span class="warn">AFL1 : fille ou garçon ?</span>':''}</p>
    <table class="tt l">${L.map(l=>`<tr><th>${l[0]}</th><td>${l[1]}</td></tr>`).join('')}
    ${B.join('')}</table><div class="row wrap"><button class="btn" data-act="closem">Fermer</button></div>`)}
 /* ----- Note ----- */
@@ -854,17 +856,23 @@ function sugAFL3(k,e,cy){const c=coachDe(k);const st=Object.values(P.stars[k]||{
    Note /20 = (AFL1 /12 + AFL2 /4 + AFL3 /4) × 0,8 + participation /4. */
 function afl1Sec(run,e){if(isM(run)){const f=aflM(run,e.seances.s8,'S'),b=aflM(run,e.seances.s6,'S');return f||b?Object.assign({},f||b,{rattrapage:!f}):null}
   /* v3.27 : la mesure du prof (onglet Épreuve) remplace celle du carnet, course par course */
-  const b=afl1(run,dEp(e,'s6')),f=afl1(run,dEp(e,'s8'));if(!b&&!f)return null;const ref=f||b;
+  const b=afl1(run,dEp(e,'s6')),f=afl1(run,dEp(e,'s8'));if(!b&&!f)return null;const ref=f||b;if(ref.sx)return Object.assign({},ref,{rattrapage:!f});
   const n3=Math.max(b?b.n3:0,f?f.n3:0),n1=Math.max(b?b.n1:0,f?f.n1:0);
   return Object.assign({},ref,{n3,n1,tot:n3+n1+ref.z+ref.rg,rattrapage:!f,prof:epProf(e,'s8')||epProf(e,'s6')})}
-const a1Sec=(run,e)=>e.fige&&e.fige.a1?Object.assign({},e.fige.a1,{figeLe:e.fige.ts}):afl1Sec(run,e);
+const a1Sec=(run,e)=>e.fige&&e.fige.a1&&e.sexe?Object.assign({},e.fige.a1,{figeLe:e.fige.ts}):afl1Sec(run,e);
 /* participation /4 : 4 − 1 par absence non justifiée − 0,5 par retard, oubli de tenue ou oubli d'envoi (appel) */
 const PART_PEN={absent:1,retard:0.5,tenue:0.5,oubli:0.5};   /* v3.13 : retard, tenue et oubli d'envoi sont des précisions cumulables (0,5 chacune) */
 function sugPart(k){const K=eleves(),L=sessOf('S').filter(s=>K.some(x=>P.eleves[x]&&P.eleves[x].seances[s.id]));if(!L.length)return null;
   let p=0,ab=0,ro=0,ri=0;L.forEach(s=>{const x=statut(k,s.id),c=x.c,m=x.m||[];let q=c==='absent'?1:0;['retard','tenue','oubli'].forEach(t=>{if(m.includes(t))q+=.5});p+=q;if(c==='absent')ab++;else if(q)ro++;if(c==='rien')ri++});
   return {v:Math.max(0,4-p),d:`${ab} absence${ab>1?'s':''} non justifiée${ab>1?'s':''} · ${ro} retard / tenue / oubli${ri?` · <span class="warn">${ri} séance${ri>1?'s':''} sans rien reçu : vérifie l’appel</span>`:''}`}}
 /* 26/12/2026 · Terminale, protocole v6 : pourquoi une épreuve courue n'a pas de total */
-const sansTxt=a=>a&&a.sans&&a.sans.length?`<br><small class="warn">${a.sans.map(c=>c==='C3'?'1’30 sans projet':c+' sans temps visé').join('<br>')}</small>`:'';
+const sansTxt=a=>(a&&a.sx?'<br><small class="warn">fille ou garçon ?</small>':'')+(a&&a.sans&&a.sans.length?`<br><small class="warn">${a.sans.map(c=>c==='C3'?'1’30 sans projet':c+' sans temps visé').join('<br>')}</small>`:'');
+/* 27/12/2026 : fille ou garçon à indiquer. Un bouton pour chacun ; la note arrive aussitôt */
+const sxBtns=k=>['F','G'].map(s=>`<button class="btn" type="button" data-act="sexe" data-k="${esc(k)}" data-v="${s}">${s==='F'?'Fille':'Garçon'}</button>`).join('');
+function sxBloc(ev,T){const L=eleves().filter(k=>{const e=P.eleves[k];return e&&!e.sexe&&ev.some(s=>{const a=aflOf(runOf(e),T?e.seances[s]:dEp(e,s),T?'T':'S');return a&&a.sx})});if(!L.length)return '';
+  return `<div class="sx-m noprint" role="group" aria-label="Fille ou garçon à indiquer"><p><b>⚠ ${L.length} élève${L.length>1?'s':''} sans note : fille ou garçon ?</b> Les barèmes sont différents.</p>${L.map(k=>`<div class="sx-l"><span class="sx-n">${nm(P.eleves[k])}</span><span>${sxBtns(k)}</span></div>`).join('')}</div>`}
+/* même question avant d'ouvrir l'appli élève (saisie à la main, QR de reprise), qui noterait sinon avec le barème garçon */
+function demanderSexe(k,suite){modal(`<h2>${nm(P.eleves[k])} : fille ou garçon ?</h2><p class="muted">Les barèmes sont différents.</p><div class="row wrap">${sxBtns(k)}<button class="btn ghost" data-act="closem">Annuler</button></div>`);SX_SUITE=suite}
 function noteTot(e,cy,a1){const a2=num(e.afl2),a3=num(e.afl3);if(!a1||a1.tot==null||a2==null||a3==null)return null;
   if(cy==='T')return a1.marche?R((a1.tot+a2+a3)*10)/10:R((a1.tot+a2+a3)*100)/100;const pa=num(e.part);return pa==null?null:R(((a1.tot+a2+a3)*0.8+pa)*10)/10}
 /* Note : justification des suggestions repliée par défaut (une ligne par élève) */
@@ -874,11 +882,12 @@ function vNote(){if(!P.classe)return pasDeClasse('Note');const cy=clsCy(P.classe
   return `${cy==='T'?carteCCF('Épreuve T9 (CCF).'):''}<section class="card"><h2>Note · ${esc(P.classe)} · ${CYC[cy].label}</h2>
   <div class="row wrap noprint"><button class="btn sm" type="button" data-notedet="1" aria-pressed="${NOTE_DET}">${NOTE_DET?'Masquer le détail des calculs':'Afficher le détail des calculs'}</button><button class="btn sm" type="button" data-act="sugall" title="Ne remplit que les cases vides : tes notes déjà saisies ne sont pas touchées">Reprendre toutes les suggestions (cases vides)</button>${T?'':(eleves().some(k=>P.eleves[k]&&P.eleves[k].fige)?'<button class="btn sm" type="button" data-act="defiger">Défiger l’AFL1 (recalculer)</button>':'<button class="btn sm" type="button" data-act="figer">Figer l’AFL1 du jour</button>')}</div>
   <details class="small muted noprint"><summary>Comment sont calculées la note et les suggestions</summary><p><b>🚶 Parcours marche</b> (élève asthmatique ou avis médical, choisi dans son carnet) : AFL1 /12 = performance /8 (moyenne de la note ${T?'des 2 × 1000 m, temps total':'du 1000 m'} et de la distance en 3’, barème « marche fractionnée adaptée ») + projet de distance sur 3’ /4. ${T?'<b>AFL1 /12</b>, calculé depuis la T9 comme dans l’outil CCF (protocole v6) = performance /6 (moyenne des deux 500 m, puis moyenne avec le 1’30) + indice technique /6 (arrivée du 1’30 /3 et temps visés des 500 m /3). Un 500 m sans temps visé : pas de total.':'AFL1 /12 calculé depuis l’épreuve (S6 et S8 : meilleure performance sur le 3’ et sur le 1’30 ; zone et régularité de S8, ou de S6 en rattrapage si S8 manque) et les barèmes.'} <b>Suggestions</b> (c’est toi qui décides : « ← » reprend la suggestion) — AFL2 : 2 points sur les projets tenus, le reste sur la préparation (échauffement complet aux épreuves, projets ambitieux, régulation écrite). AFL3 : fiabilité du coach mesurée par tes contrôles (onglet Séance), justesse de ses pronostics, et un peu l’avis du coureur. ★ : +0,5 à partir de deux.${T?' En Terminale, AFL2 + AFL3 = 8 points répartis selon le choix de l’élève (6/2, 4/4 ou 2/6).':' <b>Note /20</b> = (AFL1 + AFL2 + AFL3) × 0,8 + participation /4. Participation : 4 − 1 par absence non justifiée − 0,5 par retard, oubli de tenue ou oubli d’envoi (onglet Appel ; une absence cochée par le groupe compte comme non justifiée tant que tu ne la passes pas en « Absent justifié »). <b>Figer</b> enregistre l’AFL1 du jour : il ne bougera plus si un barème change.'}</p></details>
+  ${sxBloc(ev,T)}
   <div class="tw"><table class="tt pt"><tr><th>Élève</th><th>Blanche ${ev[0].toUpperCase()}</th><th>AFL1 /12</th>${T?'<th>Répart.</th>':''}<th>AFL2</th><th>AFL3</th>${T?'':'<th>Part. /4</th>'}<th>/20</th></tr>
   ${eleves().map(k=>{const e=P.eleves[k];if(!e)return `<tr class="no"><th class="l">${esc(nomAff(k))}</th><td colspan="6">rien reçu</td></tr>`;const run=runOf(e);const b6=aflOf(run,T?e.seances[ev[0]]:dEp(e,ev[0]),cy),e8=T?aflOf(run,e.seances[ev[1]],cy):a1Sec(run,e);
     const mx=AFLMAX(cy,e);const s2=sugAFL2(e,cy),s3=sugAFL3(k,e,cy);const sp=T?null:sugPart(k);const tot=noteTot(e,cy,e8);
     const cel=(f,v,sg,m)=>`<td class="l"><input class="in w" data-af="${esc(k)}|${f}" inputmode="decimal" value="${esc(v||'')}" placeholder="/${m}">${sg?`<button class="lnk small" data-act="sug" data-k="${esc(k)}" data-v="${f}|${sg.v}" title="Reprendre la suggestion : ${esc(String(sg.d).replace(/<[^>]+>/g,''))}">← ${fc(sg.v)}</button>${NOTE_DET?`<br><small class="muted">${sg.d}</small>`:''}`:''}</td>`;
-    return `<tr><th class="l"><button class="lnk" data-act="fiche" data-k="${esc(k)}">${nm(e)}</button>${e.sexe?'':'<br><small class="warn">sexe ?</small>'}</th><td>${fc(b6&&b6.tot)}${sansTxt(b6)}</td><td><b>${fc(e8&&e8.tot)}</b>${sansTxt(e8)}${e8&&e8.rattrapage?'<br><small class="warn">S6 (rattrapage)</small>':''}${e8&&e8.figeLe?'<br><small class="muted">figée</small>':''}${e8&&e8.prof&&!e8.figeLe?'<br><small class="muted">mesure prof</small>':''}${NOTE_DET&&e8&&e8.tot!=null?`<br><small>${e8.marche?'perf. '+fc(e8.perf)+' + projet '+fc(e8.pj):T?'performance '+fc(e8.perf)+' + indice technique '+fc(e8.ind):'3’ '+fc(e8.n3)+' · 1’30 '+fc(e8.n1)+' · zone '+fc(e8.z)+' · régul. '+fc(e8.rg)}</small>`:''}</td>${T?`<td>${mx.join('/')}</td>`:''}${cel('afl2',e.afl2,s2,mx[0])}${cel('afl3',e.afl3,s3,mx[1])}${T?'':cel('part',e.part,sp,4)}<td><b>${fc(tot)}</b></td></tr>`}).join('')}</table></div></section>`}
+    return `<tr><th class="l"><button class="lnk" data-act="fiche" data-k="${esc(k)}">${nm(e)}</button>${e.sexe?'':'<br><small class="warn">sexe ?</small>'}</th><td>${fc(b6&&b6.tot)}${b6&&b6.sx&&e8?'':sansTxt(b6)}</td><td><b>${fc(e8&&e8.tot)}</b>${sansTxt(e8)}${e8&&e8.rattrapage?'<br><small class="warn">S6 (rattrapage)</small>':''}${e8&&e8.figeLe?'<br><small class="muted">figée</small>':''}${e8&&e8.prof&&!e8.figeLe?'<br><small class="muted">mesure prof</small>':''}${NOTE_DET&&e8&&e8.tot!=null?`<br><small>${e8.marche?'perf. '+fc(e8.perf)+' + projet '+fc(e8.pj):T?'performance '+fc(e8.perf)+' + indice technique '+fc(e8.ind):'3’ '+fc(e8.n3)+' · 1’30 '+fc(e8.n1)+' · zone '+fc(e8.z)+' · régul. '+fc(e8.rg)}</small>`:''}</td>${T?`<td>${mx.join('/')}</td>`:''}${cel('afl2',e.afl2,s2,mx[0])}${cel('afl3',e.afl3,s3,mx[1])}${T?'':cel('part',e.part,sp,4)}<td><b>${fc(tot)}</b></td></tr>`}).join('')}</table></div></section>`}
 /* ----- Pilotage ----- */
 function vPilotage(){if(!P.classe)return pasDeClasse('Pilotage');const cy=clsCy(P.classe),L=sessOf(cy),K=eleves();const al=alertes(P.classe);
   const G={G1:[],G2:[],G3:[],G4:[],'?':[]};K.forEach(k=>{const e=P.eleves[k];const v=e?vmaDe(e):null;G[grpVit(v)||'?'].push([k,v])});
@@ -921,12 +930,12 @@ document.addEventListener('click',async ev=>{
     case 'reload':return location.reload();
     case 'star':{const [sid,w]=v.split('|');P.stars[k]=P.stars[k]||{};const s=P.stars[k][sid]=P.stars[k][sid]||{};s[w]=!s[w];sauver();const y=window.scrollY;rendre();window.scrollTo(0,y);return}
     case 'sug':{const [f,x]=v.split('|');P.eleves[k][f]=String(x).replace('.',',');sauver();const y=window.scrollY;rendre();window.scrollTo(0,y);return}
-    case 'sexe':P.eleves[k].sexe=v;break;
+    case 'sexe':{const f=SX_SUITE,y=window.scrollY;poserSexe(P.eleves[k],v);sauver();closeModal();rendre();window.scrollTo(0,y);if(f)f();return}
     case 'sugall':{const cy=clsCy(P.classe);let n=0;eleves().forEach(x=>{const e=P.eleves[x];if(!e)return;
         [['afl2',sugAFL2(e,cy)],['afl3',sugAFL3(x,e,cy)],...(cy==='T'?[]:[['part',sugPart(x)]])].forEach(([f,sg])=>{if(sg&&(e[f]==null||String(e[f]).trim()==='')){e[f]=String(sg.v).replace('.',',');n++}})});
       sauver();toast(n?n+' case'+(n>1?'s':'')+' remplie'+(n>1?'s':'')+' (les cases déjà remplies n’ont pas bougé)':'Aucune case vide à remplir');break}
     case 'figer':{if(!confirm('Figer l’AFL1 de chaque élève tel qu’il est aujourd’hui ? Il ne bougera plus si un barème change.'))return;const ts=new Date().toLocaleDateString('fr-FR');let n=0;
-      eleves().forEach(x=>{const e=P.eleves[x];if(!e)return;const a=afl1Sec(runOf(e),e);if(a){e.fige={a1:a,ts};n++}});sauver();toast(n+' AFL1 figé'+(n>1?'s':''));break}
+      eleves().forEach(x=>{const e=P.eleves[x];if(!e)return;const a=afl1Sec(runOf(e),e);if(a&&!a.sx){e.fige={a1:a,ts};n++}});sauver();toast(n+' AFL1 figé'+(n>1?'s':''));break}
     case 'defiger':{if(!confirm('Défiger : l’AFL1 sera recalculé avec les barèmes actuels. Continuer ?'))return;eleves().forEach(x=>{const e=P.eleves[x];if(e)delete e.fige});sauver();break}
     case 'scanner':{let n0=0;SCX=null;sonPret();DFQR.scanner(async t=>{PCH_FINI=false;const r=await lireTexteQR(t);if(!String(r).startsWith('…')){n0++;sauver();if(PCH_FINI)signalComplet();else beep(1046,220)}return String(r).startsWith('…')?r:(PCH_FINI?'✓ Toutes les parties lues · ':'✓ ')+r},
       {continu:true,titre:'QR codes des élèves',aide:'Montre les QR un par un devant la caméra.',reste:resteScan,onClose:()=>{if(n0)journal(n0+' QR code'+(n0>1?'s':'')+' scanné'+(n0>1?'s':''));classeParDefaut();sauver();rendre();if(n0)proposerSauvegarde()}});return}
@@ -948,7 +957,7 @@ document.addEventListener('click',async ev=>{
       if(!confirm('Rattacher '+r.k.length+' élève(s) de « '+v+' » à '+vers+' ? Leurs séances sont gardées.'))return;const n=rattacherDF(v,vers);toast(n+' élève(s) rattaché(s) à '+vers);break}
     case 'fusionner':{const src=$('#fusion').value,dst=P.eleve;if(!src)return;if(!confirm('Fusionner « '+nomAff(src)+' » dans « '+nomAff(dst)+' » ?'))return;
       const S=P.eleves[src],D=P.eleves[dst];if(S&&D){Object.keys(S.seances).forEach(sid=>{if(!D.seances[sid]||((S.recu[sid]||{}).ts||0)>((D.recu[sid]||{}).ts||0)){D.seances[sid]=S.seances[sid];D.recu[sid]=S.recu[sid];if(S.groupe[sid])D.groupe[sid]=S.groupe[sid];if(S.coach[sid])D.coach[sid]=S.coach[sid]}});
-        if(!D.sexe)D.sexe=S.sexe;if(!D.vmaManuelle)D.vmaManuelle=S.vmaManuelle}
+        if(!D.sexe)poserSexe(D,S.sexe);if(!D.vmaManuelle)D.vmaManuelle=S.vmaManuelle}
       if(P.ctrl&&P.ctrl[src]){P.ctrl[dst]=Object.assign({},P.ctrl[src],P.ctrl[dst]||{});delete P.ctrl[src]}
       if(P.stars[src]){P.stars[dst]=Object.assign({},P.stars[src],P.stars[dst]||{});delete P.stars[src]}
       /* le nom fusionné devient un alias : les prochains envois sous ce nom iront dans la bonne fiche */

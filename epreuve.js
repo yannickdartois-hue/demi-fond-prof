@@ -142,7 +142,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act^="ep
       <div class="ep-pl">${G.map((x,j)=>`<button type="button" class="${j===i0?'on':''}" data-act="epplace" data-k="${esc(k)}" data-v="${j}">${j+1}</button>`).join('')}</div>
       <p><button class="btn" data-act="closem">Annuler</button></p>`)}
   const e=k&&P.eleves[k];if(!e)return;
-  if(a==='epsexe')return epGarde(()=>{e.sexe=v});
+  if(a==='epsexe')return epGarde(()=>poserSexe(e,v));
   if(a==='epst')return epGarde(()=>{const x=epDe(e,u.sid,true);x.st=x.st===v?'':v});
   if(a==='epzone')return epGarde(()=>{const x=epDe(e,u.sid,true);x.p=x.p||{};const inp=[...document.querySelectorAll('[data-ep="p.proj"]')].find(x=>x.dataset.k===k&&x.dataset.sid===u.sid);const dp=e.seances[u.sid]&&e.seances[u.sid].p;const pv=(inp&&inp.value.trim())||(dp&&num(dp.proj)!=null?String(dp.proj):'');if(pv)x.p.proj=pv;x.p.z=x.p.z===v?'':v});
 });

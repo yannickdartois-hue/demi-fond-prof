@@ -60,6 +60,7 @@ window.EPS_AIDE={appli:'Demi-fond · Outil prof',bouton:false,pied:'Toutes les d
 <li><b>Pilotage</b> : séances reçues, projets tenus et effort moyens, groupes de vitesse G1 à G4.</li></ul>`},
 {t:'La note',html:`<ul>
 <li><b>AFL1 /12</b> : calculé depuis l’épreuve (S8 ou T9) et les barèmes du lycée. En Terminale, même calcul que l’outil CCF (protocole v6) : performance sur 6 + indice technique sur 6. L’élève doit avoir validé son temps visé avant chaque 500 m, sinon pas de total : l’onglet Note dit à qui il manque. En T7 et T9, il ne peut plus changer son projet une fois l’arrivée notée ; vous pouvez le corriger ou le compléter avec ✏️ dans sa fiche.</li>
+<li><b>Fille ou garçon pas indiqué</b> : pas de note, car les barèmes sont différents. Deux boutons en haut de l’onglet Note ; la note arrive aussitôt.</li>
 <li><b>AFL2</b> (suggestion) : 2 points sur les projets tenus (un temps est tenu à 2 s du temps prévu affiché, 4 s en pratique adaptée), le reste sur la préparation (échauffement complet aux épreuves, projets ambitieux, régulation écrite).</li>
 <li><b>AFL3</b> (suggestion) : fiabilité du coach d’après vos contrôles, justesse de ses pronostics, avis du coureur. ★ : +0,5 à partir de deux.</li>
 <li><b>Coaching</b> (colonne Coach) : niveau atteint (1 je constate · 2 je le prouve par un chiffre · 3 je fixe un objectif mesurable), objectifs tenus sur ceux vérifiés à la séance suivante, objectifs repris comme projet par le coureur.</li>

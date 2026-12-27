@@ -515,3 +515,9 @@ button.ep-n{border:0;cursor:pointer;min-width:48px;height:48px}
   .qr-plein>div:has(.qr)>.qr{grid-column:2;grid-row:1/span 12;margin:0;padding:6px;width:min(calc(100vh - 84px),64vw);max-width:none}
   .qr-plein>div:has(.qr) .row{justify-content:flex-start!important}
 }
+/* 27/12/2026 · onglet Note : fille ou garçon à indiquer */
+.sx-m{margin:12px 0;padding:12px 14px;border:2px solid #b45309;border-radius:14px;background:#fff7e6;color:#5c2f05}
+.sx-m p{margin:0 0 6px}.sx-l{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid #f0d9b0}
+.sx-l>span+span{display:flex;gap:8px}.sx-l .btn{min-width:96px;min-height:48px}
+@media (max-width:560px){.sx-l .sx-n{flex:1 1 100%}.sx-l>span+span{flex:1 1 100%}.sx-l .btn{flex:1}}
+@media print{.sx-m{display:none}}

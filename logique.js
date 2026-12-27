@@ -114,12 +114,14 @@ function ecartT(sid,d){if(!d||d.st)return null;const s=SBY[sid];const m=[];
 function degreeOf(t,n){if(!n)return null;const r=t/n;return r>=0.75?4:r>=2/3-0.001?3:r>=1/3-0.001?2:1}
 
 /* ---- AFL1 ---- */
+/* 27/12/2026 : fille ou garçon pas encore indiqué = pas de note (avant : barème garçon d'office). sx = true dans le résultat. */
+const sxInconnu=run=>!(run&&run.sexe);
 function afl1(run,d){                                   /* Seconde (/12) */
   if(!d)return null;const F=run.sexe==='F';
   const d3=c3dist(d.c3),r130=p130real(d.p),e=num(d.p&&d.p.ec),reg=c3reg(d.c3);
   if(d3==null&&r130==null)return null;
-  const n3=noteS(F?'F3':'G3',d3),n1=noteS(F?'F130':'G130',r130),z=zoneS(e),rg=reg==null?0:(reg>=-5?1:0);
-  return {n3,n1,z:z?z[0]:0,zl:z?z[1]:'–',rg,tot:n3+n1+(z?z[0]:0)+rg,d3,r130};
+  const q=sxInconnu(run),n3=q?null:noteS(F?'F3':'G3',d3),n1=q?null:noteS(F?'F130':'G130',r130),z=zoneS(e),rg=reg==null?0:(reg>=-5?1:0);
+  return {n3,n1,z:z?z[0]:0,zl:z?z[1]:'–',rg,tot:q?null:n3+n1+(z?z[0]:0)+rg,d3,r130,sx:q};
 }
 /* Terminale (/12), protocole v6 : performance /6 (moyenne des deux 500 m, puis moyenne avec le 1’30, au quart de point) + indice technique /6.
    m1 = écart à la ligne (/3), m2 = écart au temps visé (/3), ec = écart moyen des deux 500 m en s, ind = indice technique.
@@ -128,11 +130,11 @@ function afl1T(run,d){
   if(!d)return null;const sx=run.sexe==='F'?'F':'G';
   const t1=parseT(d.e1&&d.e1.t),t2=parseT(d.e2&&d.e2.t),p1=parseT(d.e1&&d.e1.tp),p2=parseT(d.e2&&d.e2.tp),r130=p130real(d.p),e=num(d.p&&d.p.ec);
   if(t1==null&&t2==null&&r130==null)return null;
-  const n1=t1!=null?note500(sx,t1):null,n2=t2!=null?note500(sx,t2):null,n3=r130!=null?note130(sx,r130):null;
+  const q=sxInconnu(run),n1=t1!=null&&!q?note500(sx,t1):null,n2=t2!=null&&!q?note500(sx,t2):null,n3=r130!=null&&!q?note130(sx,r130):null;
   const perf=[n1,n2,n3].every(x=>x!=null)?quart(((n1+n2)/2+n3)/2):null;const z=r130!=null?zoneT(e):null;
   const ec=[t1,p1,t2,p2].every(x=>x!=null)?(Math.abs(R(t1)-R(p1))+Math.abs(R(t2)-R(p2)))/2:null,m1=z?z[0]:null,m2=ptsTemps(ec),ind=m1!=null&&m2!=null?m1+m2:null;
   const sans=[t1!=null&&p1==null?'C1':'',t2!=null&&p2==null?'C2':'',e!=null&&r130==null?'C3':''].filter(Boolean);
-  return {n1,n2,n3,perf,m1,m2,ec,e,ind,zl:z?z[1]:'–',tot:perf!=null&&ind!=null?perf+ind:null,sans,t1,t2,r130};
+  return {n1,n2,n3,perf,m1,m2,ec,e,ind,zl:z?z[1]:'–',tot:perf!=null&&ind!=null?perf+ind:null,sans,t1,t2,r130,sx:q};
 }
 /* ---- PARCOURS MARCHE ---- */
 const isM=run=>!!(run&&run.pc==='m');
@@ -154,9 +156,9 @@ function projM(e){if(e==null)return null;const a=Math.abs(e);if(a<=5)return 4;if
 function aflM(run,d,cy){if(!d)return null;const sx=run.sexe==='F'?'F':'G',T=cy==='T';
   const t1=parseT(d.w1&&d.w1.t),t2=parseT(d.w2&&d.w2.t),dd=m3dist(d.q),pr=num(d.q&&d.q.v);
   if(t1==null&&t2==null&&dd==null)return null;
-  const nt=T?(t1!=null&&t2!=null?noteMt(sx+'2000',t1+t2):null):(t1!=null?noteMt(sx+'1000',t1):null),n3=noteMd(sx,dd);
+  const q=sxInconnu(run),nt=q?null:T?(t1!=null&&t2!=null?noteMt(sx+'2000',t1+t2):null):(t1!=null?noteMt(sx+'1000',t1):null),n3=q?null:noteMd(sx,dd);
   const perf=nt!=null&&n3!=null?R((nt+n3)/2*100)/100:null,pj=dd!=null&&pr!=null?projM(dd-pr):null;
-  return {marche:true,nt,n3,perf,pj,d3:dd,e:dd!=null&&pr!=null?dd-pr:null,tot:perf!=null&&pj!=null?R((perf+pj)*100)/100:null,t1,t2,dd,pr};
+  return {marche:true,nt,n3,perf,pj,d3:dd,e:dd!=null&&pr!=null?dd-pr:null,tot:perf!=null&&pj!=null?R((perf+pj)*100)/100:null,t1,t2,dd,pr,sx:q};
 }
 const aflOf=(run,d,cy)=>isM(run)?aflM(run,d,cy):cy==='T'?afl1T(run,d):afl1(run,d);
 

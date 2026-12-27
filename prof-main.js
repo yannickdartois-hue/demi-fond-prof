@@ -5,7 +5,7 @@
 (function(){
 let CADRE=null;
 function fermer(){if(CADRE){CADRE.remove();CADRE=null}document.documentElement.style.overflow='';window.EPS_MAIN=null}
-function ouvrirMain(k,sid){const e=P.eleves[k];if(!e)return;
+function ouvrirMain(k,sid){const e=P.eleves[k];if(!e)return;if(!e.sexe)return demanderSexe(k,()=>ouvrirMain(k,sid));
   if(e.recu&&e.recu[sid]&&e.recu[sid].src!=='prof'&&!confirm('Cette séance a déjà été reçue du téléphone. La remplacer par une saisie à la main ?'))return;
   window.EPS_MAIN={app:'demi-fond',classe:e.classe,cy:e.cy,nom:e.full,sexe:e.sexe||'',vma:e.vmaManuelle||'',pc:e.pc||'',sid,
     eleves:(P.classesL[e.classe]||{}).eleves||[],seances:JSON.parse(JSON.stringify(e.seances||{})),
